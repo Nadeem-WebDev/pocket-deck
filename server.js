@@ -2,7 +2,9 @@ const path = require("path");
 const http = require("http");
 const express = require("express");
 const { Server } = require("socket.io");
-const Engine = require("./public/engine.js");
+const Core = require("./public/games/core.js");
+/* Every game the server can host. Each engine exposes the same table interface (see public/games/core.js). */
+const GAMES = { lastcard: require("./public/games/lastcard.js"), streak: require("./public/games/streak.js") };
 
 const PORT = process.env.PORT || 3000;
 const app = express();
@@ -11,7 +13,7 @@ app.get("/health", (_req, res) => res.send("ok"));
 const server = http.createServer(app);
 const io = new Server(server);
 
-/** code -> { code, E, hostId, members: Map<socketId, name> } */
+/** code -> { code, E, hostId, members: Map<socketId, name> }. The game is E.G.game. */
 const tables = new Map();
 const CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 
@@ -27,7 +29,7 @@ const seatOf = (t, sid) => t.E.G.players.findIndex(p => p.p === sid);
 function lobbyList() {
   return [...tables.values()].map(t => {
     const G = t.E.G;
-    return { c: t.code, h: (G.players[G.hostSeat] || {}).n || "Someone", k: G.players.filter(p => !p.b).length, s: G.phase === "wait" ? 0 : 1 };
+    return { c: t.code, g: G.game, h: (G.players[G.hostSeat] || {}).n || "Someone", k: G.players.filter(p => !p.b).length, s: G.phase === "wait" ? 0 : 1 };
   });
 }
 let lobbyTimer = null;
@@ -88,8 +90,9 @@ io.on("connection", socket => {
     if (!name) return cb({ err: "Add your name first" });
     leaveTable(socket);
     const code = newCode();
+    const Make = GAMES[msg && msg.game] || GAMES.lastcard;
     const t = { code, hostId: socket.id, members: new Map([[socket.id, name]]) };
-    t.E = Engine(code, socket.id, name, { onChange: () => broadcast(t) });
+    t.E = Make(code, socket.id, name, { onChange: () => broadcast(t) });
     tables.set(code, t);
     socket.data.code = code;
     cb({ ok: true, code });
@@ -122,14 +125,9 @@ io.on("connection", socket => {
   socket.on("cmd", m => {
     const t = tables.get(socket.data.code); if (!t || t.hostId !== socket.id || !m) return;
     const E = t.E, G = E.G;
+    if (Core.hostCmd(E, m)) { broadcast(t); return; }
     switch (m.c) {
-      case "addbot": if (G.phase === "wait") E.addBot(); break;
-      case "kick": { const i = m.i | 0; if (G.phase === "wait" && G.players[i] && G.players[i].b) E.removeSeat(i); break; }
-      case "target": if (G.phase === "wait" && [100, 250, 500].includes(+m.v)) G.target = +m.v; break;
-      case "stack": if (G.phase === "wait") G.stack = !!m.v; break;
-      case "mode": if (G.phase === "wait" && Engine.MODES.includes(m.v)) G.mode = m.v; break;
-      case "start": if (G.phase === "wait") E.startGame(); break;
-      case "next": if (G.phase === "round") E.startRound(); break;
+      case "game": if (G.phase === "wait" && GAMES[m.v] && m.v !== G.game) t.E = Core.switchGame(GAMES[m.v], E, t.code, () => broadcast(t)); break;
       case "newgame":
         if (G.phase === "over" || G.phase === "round") {
           E.newGame();
@@ -146,4 +144,4 @@ io.on("connection", socket => {
   socket.on("disconnect", () => leaveTable(socket));
 });
 
-server.listen(PORT, () => console.log(`Last Card is running on http://localhost:${PORT}`));
+server.listen(PORT, () => console.log(`Pocket Deck is running on http://localhost:${PORT}`));

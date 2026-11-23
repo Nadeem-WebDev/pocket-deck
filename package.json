@@ -1,7 +1,7 @@
 {
-  "name": "last-card",
+  "name": "pocket-deck",
   "version": "1.0.0",
-  "description": "Multiplayer card game with classic UNO rules, rooms and bots",
+  "description": "Multiplayer card games (Last Card and Hot Streak) with rooms and bots",
   "main": "server.js",
   "scripts": { "start": "node server.js" },
   "engines": { "node": ">=18" },

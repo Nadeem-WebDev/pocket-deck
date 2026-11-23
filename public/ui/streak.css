@@ -1,0 +1,127 @@
+/* Hot Streak table. Builds on the shared .card, .btn, .av, .modal and .targets styles in index.html. */
+
+/* ---------- cards ---------- */
+.hs-card .big{font-size:calc(var(--w)*.62)}
+.hs-card .big.ten{font-size:calc(var(--w)*.46);letter-spacing:-.06em}
+.hs-sp .big svg{width:58%;color:#fff}
+.hs-mod .big{font-size:calc(var(--w)*.36);letter-spacing:-.05em}
+.hs-x2 .big{font-size:calc(var(--w)*.44)}
+.hs-mod .face::before{display:none}
+.hs-mod .face{background:repeating-radial-gradient(circle at 50% 45%,rgba(255,255,255,.12) 0 3px,transparent 3px 9px),var(--cc)}
+.hs-sp .face::before{display:none}
+.hs-nm{position:absolute;left:0;right:0;bottom:8%;z-index:1;text-align:center;color:#fff;font-weight:800;font-size:calc(var(--w)*.13);
+  letter-spacing:.04em;text-transform:uppercase;line-height:1}
+.hs-back .face{background:repeating-linear-gradient(45deg,rgba(255,255,255,.05) 0 6px,transparent 6px 12px),linear-gradient(160deg,#3A1F4F,#1B1030)}
+.hs-back .face::before{display:none}
+.hs-back .big svg{width:56%}
+.card.tiny{--w:30px}
+.card.tiny .idx,.card.tiny .hs-nm{display:none}
+.card.dup::after{content:"";position:absolute;inset:0;border-radius:inherit;z-index:2;
+  background:linear-gradient(45deg,transparent 45%,#E2363E 45% 55%,transparent 55%),linear-gradient(-45deg,transparent 45%,#E2363E 45% 55%,transparent 55%),rgba(255,255,255,.35)}
+.card.dup{transform:rotate(9deg) translateY(-3px)}
+.card.fresh{animation:flipIn .5s cubic-bezier(.2,1.2,.4,1) backwards}
+@keyframes flipIn{from{transform:perspective(400px) rotateY(95deg) translateY(-18px) scale(.7);opacity:0}}
+
+/* ---------- table layout ---------- */
+.ts.hs{grid-template-rows:auto minmax(0,1fr) auto}
+.hs-wrap{position:relative;min-height:0;margin:0 12px;display:grid}
+.hs-arena{min-height:0;overflow-y:auto;border-radius:26px;padding:14px 14px 80px;
+  background:radial-gradient(ellipse at 50% 0%,var(--felt-a),var(--felt-b) 75%);border:10px solid var(--rim);
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.07),inset 0 18px 60px rgba(0,0,0,.4)}
+.hs-top{display:flex;align-items:center;justify-content:center;gap:22px;margin:4px 0 16px;min-height:96px}
+.hs-deck{position:relative;width:54px;height:calc(54px*1.48);flex:none}
+.hs-deck .card{--w:54px;position:absolute;left:0;top:0}
+.hs-deck .card:nth-child(1){transform:translate(4px,4px)}.hs-deck .card:nth-child(2){transform:translate(2px,2px)}
+.hs-deck .dk{position:absolute;bottom:-22px;left:-10px;right:-10px;text-align:center;font-size:12px;color:var(--on-felt-muted);white-space:nowrap}
+.hs .turnline{margin-top:0;text-align:left}
+
+/* ---------- player lanes ---------- */
+.lanes{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.lane{position:relative;display:grid;gap:8px;padding:10px 12px;border-radius:18px;color:var(--on-felt);
+  background:rgba(19,14,41,.55);border:1px solid rgba(255,255,255,.1);transition:box-shadow .25s,background .25s,opacity .25s}
+.lane.on{background:rgba(19,14,41,.75);box-shadow:0 0 0 3px #fff,0 0 30px 4px rgba(255,255,255,.25)}
+.lane.st-bust .lrow .card:not(.dup){filter:grayscale(.75) brightness(.7)}
+.lane.st-stay,.lane.st-bust{background:rgba(19,14,41,.35)}
+.lane.st-streak{box-shadow:0 0 0 3px #F5B82E,0 0 36px 8px rgba(245,184,46,.45)}
+.lane.shake{animation:laneShake .45s}
+@keyframes laneShake{20%{translate:-7px 0}40%{translate:6px 0}60%{translate:-4px 0}80%{translate:2px 0}}
+.lhead{display:flex;align-items:center;gap:8px;min-width:0}
+.lane .av{width:32px;height:32px;font-size:13px;border-width:2px;flex:none}
+.lname{flex:1;min-width:0;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lname small{margin-left:6px;font-weight:600;font-size:12px;color:var(--on-felt-muted)}
+.chip{flex:none;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.12)}
+.st-in.on .chip{background:#fff;color:#1D1630}
+.st-stay .chip{background:var(--green);color:#fff}
+.st-bust .chip{background:var(--red);color:#fff}
+.st-streak .chip{background:var(--yellow);color:#1D1630}
+.lane.frozen .chip{background:#2F8FD8;color:#fff}
+.lane.frozen .lrow .card{filter:saturate(.6) brightness(1.05) hue-rotate(-8deg)}
+.netb{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#0F9E94;color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.25)}
+.netb svg{width:16px;height:16px}
+.lrow{display:flex;align-items:center;min-height:calc(38px*1.48 + 6px);padding-left:2px}
+.lrow .card{--w:38px;box-shadow:0 2px 0 rgba(0,0,0,.25),0 5px 10px rgba(0,0,0,.35)}
+.lrow .card+.card{margin-left:-7px}
+.lane:not(.mine) .lrow .idx,.lane:not(.mine) .hs-nm{display:none}
+.lempty{font-size:13px;color:var(--on-felt-muted)}
+.lfoot{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--on-felt-muted)}
+.lfoot .rs{flex:1}
+.lfoot .rs b{color:var(--on-felt);font-size:16px;font-variant-numeric:tabular-nums}
+.lfoot .tot{font-weight:700;font-variant-numeric:tabular-nums}
+.dots6{display:inline-flex;gap:4px}
+.dots6 i{width:9px;height:9px;border-radius:50%;border:1.5px solid rgba(255,255,255,.45)}
+.dots6 i.on{background:var(--yellow);border-color:var(--yellow);box-shadow:0 0 6px rgba(245,184,46,.7)}
+
+/* ---------- my row and controls ---------- */
+.hs-mine{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;width:min(100%,1060px);margin:0 auto;padding:12px 16px 14px}
+.lane.mine{background:linear-gradient(160deg,var(--felt-a),var(--felt-b));border-color:transparent;box-shadow:0 10px 26px rgba(10,5,30,.3)}
+.lane.mine.on{box-shadow:0 0 0 3px var(--yellow),0 10px 30px rgba(245,184,46,.35)}
+.lane.mine .lrow{min-height:calc(52px*1.48 + 6px)}
+.lane.mine .lrow .card{--w:52px}
+.lane.mine .lrow .card+.card{margin-left:-6px}
+.hs-controls{display:grid;gap:10px;justify-items:end}
+.hs-btns{flex-wrap:nowrap}
+.hs-btns .btn small{display:block;font-size:12px;font-weight:600;opacity:.75}
+.btn.hs-hit{background:var(--red);color:#fff;box-shadow:0 4px 0 #8E1A20}
+.btn.hs-hit:active:not(:disabled){box-shadow:0 1px 0 #8E1A20}
+.odds{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--muted)}
+.odds b{color:var(--ink);font-size:16px;min-width:3ch;text-align:right;font-variant-numeric:tabular-nums}
+.odds em{font-style:normal;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#fff;background:#0F9E94;border-radius:999px;padding:2px 8px}
+.ometer{width:120px;height:9px;border-radius:999px;background:var(--line);overflow:hidden}
+.ometer i{display:block;height:100%;border-radius:inherit;transition:width .3s}
+.odds.cool .ometer i{background:var(--green)}.odds.warm .ometer i{background:var(--yellow)}.odds.hot .ometer i{background:var(--red)}
+
+/* ---------- popups ---------- */
+.hs-pickcard{display:flex;justify-content:center;margin:-4px 0 10px}
+.hs-pickcard .card{--w:62px;transform:rotate(-6deg)}
+.target .card.tiny{margin-left:2px}
+.rsd{font-size:13px;font-weight:800;color:var(--green);min-width:4ch;text-align:right}
+.rsd.bust{color:var(--red)}
+.legend{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.legend li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--field);font-size:13px;color:var(--muted);line-height:1.3}
+.legend b{display:block;color:var(--ink);font-size:14px}
+
+@media (max-width:760px){
+  .hs-wrap{margin:0 8px}
+  .hs-arena{padding:10px 10px 70px;border-width:7px;border-radius:20px}
+  .hs-top{min-height:84px;margin-bottom:12px;gap:16px}
+  .lanes{grid-template-columns:1fr 1fr;gap:8px}
+  .lane{padding:8px 9px;gap:6px}
+  .lane:not(.mine) .lhead .av{display:none}
+  .lane:not(.mine) .lname small,.lane:not(.mine) .lfoot .tot,.lane:not(.mine) .rsl{display:none}
+  .lane:not(.mine).st-in:not(.on) .chip{display:none}
+  .lane:not(.mine) .chip{font-size:10px;padding:2px 6px}
+  .lane:not(.mine) .netb{width:22px;height:22px}
+  .lane:not(.mine) .lrow .card{--w:28px}
+  .lane:not(.mine) .lrow .card+.card{margin-left:-9px}
+  .lane:not(.mine) .lrow{min-height:calc(28px*1.48 + 4px)}
+  .lane:not(.mine) .dots6 i{width:7px;height:7px}
+  .hs-mine{grid-template-columns:1fr;gap:10px;padding:10px 10px 12px}
+  .hs-controls{justify-items:stretch}
+  .hs-btns .btn{flex:1}
+  .ometer{flex:1;width:auto}
+  .lane.mine .lrow .card{--w:44px}
+  .legend{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion: reduce){
+  .card.fresh,.lane.shake{animation:none}
+}

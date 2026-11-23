@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Last Card — multiplayer table</title>
+<title>Pocket Deck — card games with friends</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🃏</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui/streak.css">
 <style>
 :root{
   --bg:#EEE8F6; --ink:#1D1630; --muted:#5E5575; --panel:#FFFFFF; --line:#D8CFE7; --field:#F7F3FC;
@@ -80,6 +81,7 @@ button,input,select{font:inherit;color:inherit}
 .hero{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;gap:12px 36px;align-items:center;padding:12px 0 8px}
 .fan{position:relative;width:260px;height:190px}
 .fan .card{--w:96px;position:absolute;left:82px;top:28px;transform-origin:50% 135%}
+.fan .hs-card .idx{font-size:calc(var(--w)*.17)}
 .hero h1{font-size:clamp(52px,9vw,104px);line-height:.88;margin:0;font-weight:800;letter-spacing:-.045em}
 .hero h1 span{display:block}
 .lede{font-size:19px;color:var(--muted);max-width:34ch;margin:14px 0 0}
@@ -98,10 +100,44 @@ button,input,select{font:inherit;color:inherit}
 .tlist .code{font-weight:800;letter-spacing:.18em}
 .tlist .who{color:var(--muted);font-size:14px}
 .empty{color:var(--muted);font-size:15px;padding:14px 0}
-.rules{grid-column:1/-1;max-width:68ch}
-.rules details{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px 20px}
-.rules summary{cursor:pointer;font-weight:700;font-size:18px}
-.rules p{margin:12px 0 0;color:var(--ink)}
+/* how to play: one guide card per game */
+.guides{grid-column:1/-1}
+.guides h2{font-size:22px;margin:0 0 12px;letter-spacing:-.01em}
+.gcards{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+.guide{background:var(--panel);border:1px solid var(--line);border-radius:24px;overflow:hidden}
+.ghead{display:flex;gap:16px;align-items:center;padding:18px 20px;color:var(--on-felt);background:radial-gradient(ellipse at 15% 0%,var(--felt-a),var(--felt-b) 80%)}
+.g-hs .ghead{background:radial-gradient(ellipse at 15% 0%,#8A3A1C,#3A1530 60%,#1F1030)}
+.gfan{position:relative;width:84px;height:74px;flex:none}
+.gfan .card{--w:42px;position:absolute;left:21px;top:8px;transform-origin:50% 135%;box-shadow:0 3px 8px rgba(0,0,0,.4)}
+.gfan .card:nth-child(1){transform:rotate(-18deg)}.gfan .card:nth-child(3){transform:rotate(18deg)}
+.gfan .idx,.gfan .hs-nm{display:none}
+.ghead h3{margin:0;font-size:24px;letter-spacing:-.02em;line-height:1.1}
+.ghead p{margin:3px 0 10px;color:var(--on-felt-muted);font-size:14.5px}
+.gchips{display:flex;flex-wrap:wrap;gap:6px}
+.gchips span{font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.12);color:var(--on-felt)}
+.steps{list-style:none;margin:0;padding:6px 20px;display:grid}
+.step{display:flex;gap:14px;align-items:center;padding:12px 0;border-bottom:1px dashed var(--line)}
+.step:last-child{border-bottom:0}
+.sart{width:96px;height:56px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:14px;background:var(--field)}
+.sart .card{--w:30px;box-shadow:0 2px 5px rgba(0,0,0,.28)}
+.sart .card+.card{margin-left:-9px}
+.sart .card:nth-child(odd){transform:rotate(-7deg)}.sart .card:nth-child(even){transform:rotate(6deg) translateY(-2px)}
+.sart .card.dup{transform:rotate(12deg) translateY(-3px)}
+.sart .idx,.sart .hs-nm{display:none}
+.unochip{background:var(--yellow);color:#1D1630;font-weight:800;font-size:15px;padding:6px 12px;border-radius:10px;box-shadow:0 3px 0 #9A6C05;transform:rotate(-6deg)}
+.step b{display:flex;align-items:center;gap:8px;font-size:15.5px}
+.sn{width:22px;height:22px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:12px;background:var(--key);color:var(--key-ink)}
+.g-hs .sn{background:#E2702B;color:#fff}
+.step p{margin:3px 0 0;color:var(--muted);font-size:14px;line-height:1.4}
+.more{border-top:1px solid var(--line)}
+.more summary{cursor:pointer;list-style:none;padding:14px 20px;font-weight:700;display:flex;justify-content:space-between;align-items:center;transition:background .15s}
+.more summary::-webkit-details-marker{display:none}
+.more summary::after{content:"";width:8px;height:8px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .2s;margin-right:4px}
+.more[open] summary::after{transform:translateY(2px) rotate(-135deg)}
+.more summary:hover{background:var(--field)}
+.more dl{margin:0;padding:4px 20px 20px;display:grid;gap:14px}
+.more dt{font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.more dd{margin:3px 0 0;font-size:14.5px;line-height:1.5}
 
 /* ---------- table ---------- */
 .ts{height:100%;display:grid;grid-template-rows:auto minmax(300px,1fr) auto auto;overflow:hidden}
@@ -312,6 +348,38 @@ button,input,select{font:inherit;color:inherit}
 .dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
 @keyframes dot{0%,80%,100%{opacity:.25}40%{opacity:1}}
 
+/* lobby actions: start buttons side by side, a divider, then the code box and Join as one control */
+.starts{display:grid;grid-template-columns:1fr auto;gap:10px}
+.starts .btn{white-space:nowrap}
+.panel .status{margin-top:-6px;font-size:13px}
+.divider{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
+.joinbox{display:flex;align-items:stretch;padding:5px;border-radius:16px;background:var(--field);border:1.5px solid var(--line);transition:border-color .15s,box-shadow .15s}
+.joinbox:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 20%,transparent)}
+.joinbox .codein{flex:1;min-width:0;max-width:none;border:0;background:none;padding:8px 12px;font-size:20px;text-align:left;letter-spacing:.45em}
+.joinbox .codein:focus-visible{outline:none}
+.joinbox .codein::placeholder{color:var(--muted);opacity:.55}
+.joinbox .btn{padding:10px 18px;border-radius:11px;box-shadow:0 3px 0 var(--key-shadow)}
+
+/* game picker (lobby) and the Hot Streak tile on the setup page */
+.gpick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gopt{display:flex;align-items:center;gap:10px;text-align:left;cursor:pointer;padding:10px 12px;border-radius:14px;border:1.5px solid var(--line);background:var(--field);color:var(--ink);transition:border-color .15s,box-shadow .15s}
+.gopt:hover{border-color:var(--muted)}
+.gopt.on{border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 22%,transparent)}
+.gopt.on[data-v="streak"]{border-color:#E2702B;box-shadow:0 0 0 3px color-mix(in srgb,#E2702B 25%,transparent)}
+.gopt b{display:block;font-size:15px}
+.gopt small{display:block;font-size:12px;color:var(--muted);font-weight:600}
+.gart{position:relative;width:38px;height:40px;flex:none}
+.gart .card{--w:24px;position:absolute;top:2px;box-shadow:0 2px 4px rgba(0,0,0,.3)}
+.gart .card:first-child{left:0;transform:rotate(-10deg)}.gart .card:last-child{left:13px;transform:rotate(10deg) translateY(2px)}
+.gart .idx,.gart .hs-nm{display:none}
+.gtag{margin-left:6px;font-size:11px;font-weight:800;letter-spacing:.04em;padding:2px 8px;border-radius:999px;background:var(--field);color:var(--muted);border:1px solid var(--line);vertical-align:2px}
+.gtag.streak{background:#E2702B;color:#fff;border-color:#E2702B}
+.mode .ico .hs-card .idx,.mode .ico .hs-nm{display:none}
+.mode-streak.on{border-color:#E2702B;box-shadow:0 0 0 3px color-mix(in srgb,#E2702B 25%,transparent);
+  background:linear-gradient(135deg,color-mix(in srgb,#E2702B 13%,var(--field)),var(--field) 70%)}
+.mode-streak.on::after{border-color:#E2702B;background-color:#E2702B}
+
 /* thin themed scrollbars instead of the browser default */
 *{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 ::-webkit-scrollbar{width:10px;height:10px}
@@ -331,6 +399,9 @@ button,input,select{font:inherit;color:inherit}
   .lobby{grid-template-columns:1fr;padding-top:16px}
   .hero{grid-template-columns:1fr;justify-items:start}
   .fan{width:230px;height:160px}.fan .card{--w:80px;left:74px}
+  .gcards{grid-template-columns:1fr;gap:16px}
+  .ghead{padding:16px}.ghead h3{font-size:21px}
+  .steps{padding:4px 16px}.sart{width:80px}.more summary{padding:14px 16px}.more dl{padding:4px 16px 18px}
   .ts{grid-template-rows:auto minmax(330px,1fr) auto auto}
   .ticker{font-size:12px;max-width:24ch}
   .felt{inset:12% 1% 4% 1%}
@@ -362,7 +433,10 @@ button,input,select{font:inherit;color:inherit}
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="/socket.io/socket.io.js"></script>
-<script src="engine.js"></script>
+<script src="games/core.js"></script>
+<script src="games/lastcard.js"></script>
+<script src="games/streak.js"></script>
+<script src="ui/streak.js"></script>
 <script>
 (function(){
 "use strict";
@@ -385,6 +459,11 @@ function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("sh
 function store(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
 function load(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 const EMOTES = ["😂","😱","😤","🔥","👏","😈"];   // indexes are shared with the engine
+const Engine = Games.lastcard;
+const GAME_INFO = {
+  lastcard: {t:"Last Card", d:"Shed your hand first. Match colors and numbers, stack draws, swap hands.", cards:["r7","gs"]},
+  streak: {t:"Hot Streak", d:"Push your luck. Flip cards for points, but a repeat number busts you.", cards:["7","F3"]}
+};
 
 /* ======================= sound ======================= */
 /* Every sound is synthesized with Web Audio, so there are no files to load.
@@ -424,6 +503,8 @@ const SFX = (()=>{
     alarm: t=>{ tone(t,880,.1,"square",.08); tone(t+.16,880,.1,"square",.08); },
     caught:t=>{ tone(t,120,.4,"sawtooth",.16,95); hiss(t,.25,500,.2); },
     pop:   t=>tone(t,480,.1,"sine",.3,950),
+    save:  t=>{ notes(t,[392,523,784],.06,.25,"triangle",.18); hiss(t,.2,1800,.12); },
+    freeze:t=>{ notes(t,[1568,1319,1047,880],.05,.3,"sine",.12); hiss(t,.4,6000,.15,9000); },
     swap:  t=>{ hiss(t,.35,600,.3,3200); hiss(t+.18,.35,3200,.25,600); tone(t,300,.3,"triangle",.14,700); tone(t+.18,700,.3,"triangle",.12,300); },
     win:   t=>{ notes(t,[523,659,784],.11,.2,"triangle",.2); tone(t+.36,1047,.7,"triangle",.22); tone(t+.36,523,.7,"sine",.15); },
     lose:  t=>{ tone(t,392,.3,"triangle",.16); tone(t+.18,330,.5,"triangle",.14); }
@@ -475,6 +556,7 @@ const CO = {r:0,y:1,g:2,b:3,w:4}, VO = "0123456789srdxwf";
 let socket = null, roomState = "connecting", tables = [];
 let name = cleanName(load("lc-name")) || "";
 let view = "lobby", mode = null;                 // mode: online | practice
+let game = load("lc-game")==="streak" ? "streak" : "lastcard";   // the game a new table starts with
 let E = null;                                     // practice engine
 let S = null, mySeat = -1, isHost = false, tableCode = "";
 let armed = false, picking = null, notice = null;
@@ -500,7 +582,7 @@ function boot(){
 }
 function openTables(){
   return tables.filter(t=>t && typeof t.c==="string" && t.c!==tableCode)
-    .map(t=>({c:String(t.c).replace(/[^A-Z]/g,"").slice(0,4), h:cleanName(t.h)||"Someone", k:+t.k||1, s:t.s?1:0}))
+    .map(t=>({c:String(t.c).replace(/[^A-Z]/g,"").slice(0,4), g:GAME_INFO[t.g]?t.g:"lastcard", h:cleanName(t.h)||"Someone", k:+t.k||1, s:t.s?1:0}))
     .filter(t=>t.c.length===4);
 }
 function takeName(){
@@ -520,7 +602,7 @@ function enterOnline(code){
 }
 function createTable(){
   if(!socket || !socket.connected || !takeName()) return;
-  socket.emit("create",{name},res=>{ if(res && res.ok) enterOnline(res.code); else toast((res&&res.err)||"Couldn’t open a table. Try again."); });
+  socket.emit("create",{name,game},res=>{ if(res && res.ok) enterOnline(res.code); else toast((res&&res.err)||"Couldn’t open a table. Try again."); });
 }
 function joinTable(raw){
   if(!socket || !socket.connected || !takeName()) return;
@@ -532,7 +614,7 @@ function practice(){
   if(!name) name=cleanName(($("#nm")||{}).value) || "You";
   store("lc-name",name);
   resetTableState(); mode="practice"; view="table"; tableCode="";
-  E = Engine("SOLO","me",name,{onChange:commit}); E.addBot(); E.addBot(); E.addBot(); E.G.log=[];
+  E = Games[game]("SOLO","me",name,{onChange:commit}); E.addBot(); E.addBot(); E.addBot(); E.G.log=[];
   commit();
 }
 function commit(){
@@ -553,17 +635,10 @@ function sendAction(a){
 }
 function hostCmd(m){
   if(mode==="practice"){
-    const G=E.G;
-    switch(m.c){
-      case "addbot": if(G.phase==="wait") E.addBot(); break;
-      case "kick": if(G.phase==="wait" && G.players[m.i] && G.players[m.i].b) E.removeSeat(m.i); break;
-      case "target": if(G.phase==="wait") G.target=+m.v||250; break;
-      case "stack": if(G.phase==="wait") G.stack=!!m.v; break;
-      case "mode": if(G.phase==="wait" && Engine.MODES.includes(m.v)) G.mode=m.v; break;
-      case "start": if(G.phase==="wait") E.startGame(); break;
-      case "next": if(G.phase==="round") E.startRound(); break;
-      case "newgame": E.newGame(); break;
-    }
+    // The same commands the server runs for an online table.
+    if(m.c==="game"){ if(E.G.phase==="wait" && Games[m.v] && m.v!==E.G.game) E=GameCore.switchGame(Games[m.v],E,"SOLO",commit); }
+    else if(m.c==="newgame") E.newGame();
+    else GameCore.hostCmd(E,m);
     commit(); return;
   }
   if(socket && isHost) socket.emit("cmd",m);
@@ -573,6 +648,11 @@ const isPending = () => false;
 /* ======================= view model ======================= */
 function setSnap(s){
   S=s; mySeat = typeof s.you==="number" ? s.you : -1; isHost=!!s.host;
+  if(S.gm==="streak"){
+    UI.streak.onSnap(S); render();
+    const evs=newEvents(); evs.forEach(e=>{ if(e.ty==="emo"){ showEmote(e.w,e.e); SFX.play("pop"); } });
+    UI.streak.events(S,evs); return;
+  }
 
   if(S.rd!==lastRound){ discHist=[]; lastRound=S.rd; }
   if(S.top && (!discHist.length || discHist[discHist.length-1].c!==S.top)){
@@ -615,50 +695,119 @@ function playable(i, h){
 /* ======================= rendering ======================= */
 function render(){ view==="lobby" ? renderLobby() : renderTable(); }
 
+/* The lobby's hero fan shows cards from the game that's picked, and deals in again when the pick changes. */
+const FAN = { lastcard:["r7","ys","gr","bd","ww"], streak:["2","5","x2","F3","7"] };
+const fanTilt = i => `transform:rotate(${(i-2)*13}deg) translateY(${Math.abs(i-2)*6}px)`;
+const fanHTML = () => FAN[game].map((c,i)=>game==="streak" ? GameUI.streakCard(c,"",fanTilt(i)) : cardHTML(c,"","div",`style="${fanTilt(i)}"`)).join("");
+function dealFan(delay){
+  if(RM) return;
+  app.querySelectorAll(".fan .card").forEach((el,i)=>{
+    el.animate([{transform:"rotate(0deg) translateY(40px)",opacity:0},{transform:el.style.transform,opacity:1}],{duration:650,delay:(delay||0)+i*90,easing:"cubic-bezier(.2,.9,.25,1.2)",fill:"backwards"});
+  });
+}
+function pickLobbyGame(g){
+  if(g===game) return;
+  game=g; store("lc-game",game);
+  app.querySelectorAll(".gopt").forEach(b=>{ const on=b.dataset.v===game; b.classList.toggle("on",on); b.setAttribute("aria-checked",on); });
+  const fan=app.querySelector(".fan"); if(!fan) return;
+  const swap=()=>{ fan.innerHTML=fanHTML(); dealFan(0); };
+  if(RM){ swap(); return; }
+  // Gather the old cards into a pile, then deal the new game's cards out of it.
+  const cards=[...fan.querySelectorAll(".card")];
+  cards.forEach((el,i)=>el.animate([{transform:el.style.transform,opacity:1},{transform:"rotate(0deg) translateY(30px)",opacity:0}],{duration:220,delay:(cards.length-1-i)*30,easing:"ease-in",fill:"forwards"}));
+  setTimeout(swap, 220+cards.length*30);
+}
+/* "How to play": one illustrated guide per game, with the full rules folded away underneath. */
+function guidesHTML(){
+  const lc = c => cardHTML(c);
+  const hs = (c,x) => GameUI.streakCard(c,x||"");
+  const step = (n,art,title,text) => `<li class="step"><div class="sart" aria-hidden="true">${art}</div>
+    <div><b><span class="sn">${n}</span>${title}</b><p>${text}</p></div></li>`;
+  const more = items => `<details class="more"><summary>Full rules</summary><dl>${items.map(([t,d])=>`<div><dt>${t}</dt><dd>${d}</dd></div>`).join("")}</dl></details>`;
+  const H = Games.streak;
+  return `<section class="guides" aria-labelledby="htp">
+    <h2 id="htp">How to play</h2>
+    <div class="gcards">
+      <article class="guide g-lc">
+        <header class="ghead"><div class="gfan" aria-hidden="true">${["r7","bd","ww"].map(lc).join("")}</div>
+          <div><h3>Last Card</h3><p>Empty your hand before anyone else.</p>
+          <div class="gchips"><span>2 to 8 players</span><span>7 cards each</span><span>Wild Rush mode</span></div></div></header>
+        <ol class="steps">
+          ${step(1, lc("r7")+lc("b7"), "Match the pile", "Play a card that matches the top card’s color, number or symbol. Wilds go on anything.")}
+          ${step(2, lc("gs")+lc("yr")+lc("rd"), "Mess with the table", "Skip, Reverse and Draw Two. Stack a +2 on a +2 to pass the penalty along.")}
+          ${step(3, `<span class="unochip">UNO!</span>`, "Call it", "Press UNO! as you play your second-to-last card, or draw two if someone catches you.")}
+          ${step(4, lc("ww")+lc("wf"), "Go out first", "You score the cards left in everyone else’s hands. First to the target wins.")}
+        </ol>
+        ${more([
+          ["Your turn", "Match the top of the pile by color, number or symbol. Wilds go on anything and you pick the next color. If you can’t or don’t want to play, draw one card. If it fits, you can play it straight away or keep it."],
+          ["Action cards", "Skip makes the next player miss a turn. Reverse flips the direction, and with two players it works like a Skip. Draw Two makes the next player draw two and lose their turn."],
+          ["Wild Draw Four", "Only legal when you hold nothing in the current color. The next player may challenge it: if you were bluffing you draw four instead, and if you weren’t, they draw six."],
+          ["Stacking", "On unless the host turns it off. Hit with a Draw Two, play your own to pass +4 along. Wild Draw Four stacks on Wild Draw Four the same way. Whoever can’t stack takes the whole pile and loses their turn. A caught bluffer takes the whole stack, and a wrong challenge costs the stack plus two."],
+          ["Wild Rush", "A mode the host can pick. Every card is a wild, so anything plays on anything and nobody picks colors. Wild Swap trades your hand with a player you choose. Cards score 5 points each, or 10 for a Draw Four or Swap."],
+          ["UNO!", "Press it when you play your second-to-last card. If someone catches you before the next player moves, you draw two."],
+          ["Scoring", "The first player out scores the cards left in everyone else’s hands: numbers at face value, Skip, Reverse and Draw Two at 20, wilds at 50. First to the target score wins."]
+        ])}
+      </article>
+      <article class="guide g-hs">
+        <header class="ghead"><div class="gfan" aria-hidden="true">${["5","F3","7"].map(c=>hs(c)).join("")}</div>
+          <div><h3>Hot Streak</h3><p>Push your luck. Know when to stop.</p>
+          <div class="gchips"><span>2 to 8 players</span><span>Bust meter</span><span>Host sets the target</span></div></div></header>
+        <ol class="steps">
+          ${step(1, hs("3")+hs("8")+hs("12"), "Flip or stay", "On your turn, flip a card into your row, or stay and bank the total.")}
+          ${step(2, hs("8")+hs("8","dup"), "Don’t repeat", "Flip a number you already have and you bust, scoring nothing this round.")}
+          ${step(3, hs("1")+hs("5")+hs("9")+hs("12"), "Hit seven", `Seven different numbers ends the round on the spot with a +${H.BONUS} bonus.`)}
+          ${step(4, hs("x2")+hs("FZ")+hs("F3")+hs("SC"), "Play the specials", "Score cards add points. Freeze, Flip Three and Second Chance shake up the round.")}
+        </ol>
+        ${more([
+          ["Your turn", "Everyone is dealt one card face up. Then, on your turn, flip another card into your row or stay and bank what you have."],
+          ["Busting", `Flip a number you already have and you score nothing this round. Collect ${H.STREAK} different numbers and the round ends at once with a +${H.BONUS} bonus.`],
+          ["The deck", "Numbers 0 to 12, with as many copies of each as its value (twelve 12s, one 1, one 0), so big numbers repeat more often. It isn’t reshuffled between rounds, and the bust meter shows your real odds."],
+          ["Score cards", "+2 to +10 add points, and ×2 doubles your number total before the + cards are added. They don’t count toward the seven and can’t bust you."],
+          ["Freeze", "Pick any player still in, yourself included. They bank their points and sit out the rest of the round."],
+          ["Flip Three", "Pick a player, who must flip the next three cards, stopping if they bust or reach seven numbers. A Freeze or Flip Three turned up during it waits until the three cards are done."],
+          ["Second Chance", "Keep it, and it cancels one bust (both cards are discarded). You can only hold one, so a second one goes to another player still in."],
+          ["Winning", "The round ends when everyone has stayed, busted or been frozen, or someone hits seven. Once someone reaches the host’s target at the end of a round, the highest total wins."]
+        ])}
+      </article>
+    </div>
+  </section>`;
+}
 function renderLobby(){
   if(app.dataset.v!=="lobby"){
     app.dataset.v="lobby";
-    const fan=["r7","ys","gr","bd","ww"];
     app.innerHTML = `
 <main class="lobby">
   <section class="hero">
-    <div class="fan" aria-hidden="true">${fan.map((c,i)=>cardHTML(c,"","div",`style="transform:rotate(${(i-2)*13}deg) translateY(${Math.abs(i-2)*6}px)" data-fan="${i}"`)).join("")}</div>
+    <div class="fan" aria-hidden="true">${fanHTML()}</div>
     <div>
-      <h1><span>Last</span><span>Card</span></h1>
-      <p class="lede">Classic rules, stacking and an all-wild mode, at a shared table. Open one, send your friends the four-letter code, and deal.</p>
+      <h1><span>Pocket</span><span>Deck</span></h1>
+      <p class="lede">Two card games for a shared table. Open one, send your friends the four-letter code, and deal.</p>
     </div>
   </section>
   <section class="panel stack">
     <label class="field">Your name<input id="nm" maxlength="16" autocomplete="nickname" value="${esc(name)}" placeholder="What should the table call you?"></label>
-    <div class="row"><button class="btn big" data-act="create" id="createBtn">Open a table</button></div>
-    <div class="or">Have a code from a friend?</div>
-    <div class="row"><input id="code" class="codein" maxlength="4" placeholder="CODE" aria-label="Table code" autocomplete="off"><button class="btn ghost" data-act="join" id="joinBtn">Join table</button></div>
+    <div class="field">Game
+      <div class="gpick" role="radiogroup" aria-label="Game">${Object.keys(GAME_INFO).map(k=>`<button class="gopt ${game===k?"on":""}" role="radio" aria-checked="${game===k}" data-act="lobbygame" data-v="${k}">
+        <span class="gart" aria-hidden="true">${k==="streak"?GameUI.streakCard("7")+GameUI.streakCard("F3"):cardHTML("r7")+cardHTML("gs")}</span>
+        <span><b>${GAME_INFO[k].t}</b><small>${k==="streak"?"Push your luck":"Shed your hand"}</small></span></button>`).join("")}</div></div>
+    <div class="starts">
+      <button class="btn big" data-act="create" id="createBtn">Open a table</button>
+      <button class="btn ghost big" data-act="practice"><span aria-hidden="true">🤖</span> Practice</button>
+    </div>
     <p class="status" id="status"></p>
-    <div><button class="link" data-act="practice">Practice against bots</button></div>
+    <div class="divider"><span>or join a friend</span></div>
+    <div class="joinbox">
+      <input id="code" class="codein" maxlength="4" placeholder="CODE" aria-label="Table code" autocomplete="off">
+      <button class="btn" data-act="join" id="joinBtn">Join table</button>
+    </div>
   </section>
   <section class="tables">
     <h2>Open tables</h2>
     <ul class="tlist" id="tlist"></ul>
   </section>
-  <section class="rules">
-    <details><summary>How a round works</summary>
-      <p>Everyone starts with seven cards. On your turn, match the top of the pile by color, number, or symbol. Wild cards go on anything and let you pick the next color.</p>
-      <p>Skip makes the next player miss a turn. Reverse flips the direction of play, and with two players it works like a Skip. Draw Two makes the next player draw two and lose their turn.</p>
-      <p>A Wild Draw Four is only legal when you hold nothing in the current color. The next player may challenge it: if you were bluffing you draw four instead, and if you weren’t, they draw six.</p>
-      <p>Stacking is on unless the host turns it off. Hit with a Draw Two, you can play a Draw Two of your own to pass the penalty along, now +4. Wild Draw Four stacks on Wild Draw Four the same way. Whoever can’t stack takes the whole pile and loses their turn. A challenge is about the last Wild Draw Four: a caught bluffer takes the whole stack, and a wrong challenge costs the stack plus two.</p>
-      <p>Wild Rush is a second mode the host can pick. Every card is a wild, so anything can be played on anything and nobody picks colors. The deck has plain wilds, Wild Skip, Wild Reverse, Wild Draw Two, Wild Draw Four (no challenges, since every play is legal) and Wild Swap, which trades your hand with a player you choose. Cards score 5 points each, or 10 for a Draw Four or Swap.</p>
-      <p>If you can’t or don’t want to play, draw one card. If it fits, you can play it straight away or keep it.</p>
-      <p>Press UNO! when you play your second-to-last card. If someone catches you before the next player moves, you draw two.</p>
-      <p>The first player out scores the cards left in everyone else’s hands: numbers at face value, Skip, Reverse and Draw Two at 20, wilds at 50. First to the target score wins the game.</p>
-    </details>
-  </section>
+  ${guidesHTML()}
 </main>`;
-    if(!RM){
-      app.querySelectorAll("[data-fan]").forEach(el=>{
-        const i=+el.dataset.fan, final=el.style.transform;
-        el.animate([{transform:"rotate(0deg) translateY(40px)",opacity:0},{transform:final,opacity:1}],{duration:650,delay:120+i*90,easing:"cubic-bezier(.2,.9,.25,1.2)",fill:"backwards"});
-      });
-    }
+    dealFan(120);
     const ci=$("#code"); ci.addEventListener("keydown",e=>{ if(e.key==="Enter") joinTable(ci.value); });
     const ni=$("#nm"); ni.addEventListener("change",()=>{ const v=cleanName(ni.value); if(v){ name=v; store("lc-name",v); } });
     const qt=new URLSearchParams(location.search).get("t"); if(qt) ci.value=qt.toUpperCase().replace(/[^A-Z]/g,"").slice(0,4);
@@ -675,7 +824,7 @@ function renderLobbyList(){
   const ul=$("#tlist"); if(!ul) return;
   const ts=openTables();
   if(!ts.length){ ul.innerHTML=`<li class="empty" style="background:none;border:0;padding:4px 0">No one is hosting right now. Open a table and it’ll show up here for everyone.</li>`; return; }
-  ul.innerHTML = ts.map(t=>`<li><div><div class="code">${esc(t.c)}</div><div class="who">${esc(t.h)}’s table, ${t.k} ${t.k===1?"player":"players"}, ${t.s?"game in progress":"waiting to start"}</div></div>
+  ul.innerHTML = ts.map(t=>`<li><div><div class="code">${esc(t.c)} <span class="gtag ${t.g}">${GAME_INFO[t.g].t}</span></div><div class="who">${esc(t.h)}’s table, ${t.k} ${t.k===1?"player":"players"}, ${t.s?"game in progress":"waiting to start"}</div></div>
     <button class="btn sm" data-act="jointable" data-code="${esc(t.c)}">${t.s?"Watch":"Join"}</button></li>`).join("");
 }
 
@@ -694,6 +843,7 @@ function renderTable(){
     return;
   }
   if(S.ph==="wait"){ paint(`<div class="wp" data-keep-scroll="wp">${tbarHTML()}${waitHTML(isHost)}</div>${noticeHTML()}`); return; }
+  if(S.gm==="streak"){ paint(UI.streak.tableHTML(S)+UI.streak.overlayHTML(S)+noticeHTML()); return; }
   const n=S.pl.length, hand=myHand(), meP=mySeat>=0?S.pl[mySeat]:null, pend=isPending();
   const nm = i => esc(S.pl[i] ? S.pl[i].n : "");
   const isHostView = isHost;
@@ -762,16 +912,7 @@ function renderTable(){
     const ok = playable(i,hand);
     return cardHTML(hand[i], ok?"ok":"no", "button", `data-act="card" data-i="${i}" style="--ac2:${CVAR[hand[i][0]]||"#fff"}" ${pend?"disabled":""}`);
   }).join("");
-  // Reactions: the cooldown ring uses a negative delay so a re-render mid-cooldown picks up where it was.
-  let react="";
-  if(S.ph!=="wait" && mySeat>=0){
-    const since=Date.now()-lastEmo, cool=since<EMO_COOL;
-    react = `<div class="react ${emoOpen?"open":""}">
-      ${emoOpen?`<div class="etray ${emoPop?"pop":""}" role="group" aria-label="Reactions">${EMOTES.map((e,k)=>`<button data-act="emo" data-e="${k}" data-tip="${EMO_TIPS[k]}" style="--i:${k}" aria-label="Send ${EMO_TIPS[k]}">${e}</button>`).join("")}</div>`:""}
-      <button class="rbtn ${cool?"cool":""}" ${cool?`style="--d:-${since}ms"`:""} data-act="emotray" aria-expanded="${emoOpen}" aria-label="${emoOpen?"Close reactions":"Send a reaction"}" title="${emoOpen?"Close":"React"}">${emoOpen?"✕":"😀"}</button>
-    </div>`;
-    emoPop=false;
-  }
+  const react=reactHTML();
   paint(`
 <div class="ts">
   ${tbarHTML()}
@@ -783,6 +924,17 @@ function renderTable(){
 </div>
 ${overlayHTML(isHostView)}${noticeHTML()}`);
   layoutHand();
+}
+/* Reactions: the cooldown ring uses a negative delay so a re-render mid-cooldown picks up where it was. */
+function reactHTML(){
+  if(!S || S.ph==="wait" || mySeat<0) return "";
+  const since=Date.now()-lastEmo, cool=since<EMO_COOL;
+  const html = `<div class="react ${emoOpen?"open":""}">
+    ${emoOpen?`<div class="etray ${emoPop?"pop":""}" role="group" aria-label="Reactions">${EMOTES.map((e,k)=>`<button data-act="emo" data-e="${k}" data-tip="${EMO_TIPS[k]}" style="--i:${k}" aria-label="Send ${EMO_TIPS[k]}">${e}</button>`).join("")}</div>`:""}
+    <button class="rbtn ${cool?"cool":""}" ${cool?`style="--d:-${since}ms"`:""} data-act="emotray" aria-expanded="${emoOpen}" aria-label="${emoOpen?"Close reactions":"Send a reaction"}" title="${emoOpen?"Close":"React"}">${emoOpen?"✕":"😀"}</button>
+  </div>`;
+  emoPop=false;
+  return html;
 }
 /* Every update rebuilds the markup, so carry over the scroll position of
    [data-keep-scroll] containers and the focused control; otherwise each click jumps to the top. */
@@ -799,7 +951,7 @@ function tbarHTML(){
   return `<header class="tbar">
     <button class="btn ghost sm" data-act="leave">Leave</button>
     <button class="btn ghost sm" data-act="mute" aria-pressed="${SFX.muted}" aria-label="${SFX.muted?"Turn sound on":"Turn sound off"}" title="${SFX.muted?"Sound is off":"Sound is on"}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/>${SFX.muted?'<path d="M16 9.5l5 5M21 9.5l-5 5"/>':'<path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>'}</svg></button>
-    <div class="tcode">${mode==="practice"?"Practice table":`Table <b>${esc(S.code)}</b>`}${S.rd?` <span class="me">${S.md==="wild"?"Wild Rush, ":""}round ${S.rd}, playing to ${S.tg}</span>`:""}</div>
+    <div class="tcode">${mode==="practice"?"Practice table":`Table <b>${esc(S.code)}</b>`}${S.rd?` <span class="me">${S.gm==="streak"?"Hot Streak, ":S.md==="wild"?"Wild Rush, ":""}round ${S.rd}, playing to ${S.tg}</span>`:""}</div>
     <div class="ticker" aria-live="polite">${ticker}</div>
   </header>`;
 }
@@ -809,10 +961,13 @@ function waitHTML(isHost){
      <span class="grow">${esc(p.n)}</span><span class="tag">${i===S.hs?"host":p.b?"bot":""}${i===mySeat?" (you)":""}</span>
      ${isHost&&p.b?`<button class="x" data-act="kick" data-i="${i}" aria-label="Remove ${esc(p.n)}">×</button>`:""}</li>`).join("")
     + (isHost && !full ? `<li class="slot"><button class="addseat" data-act="addbot">+ Add a bot</button></li>` : "");
-  const deco = `<div class="deco" aria-hidden="true">${["bd","ys","rd"].map((c,k)=>cardHTML(c,"","div",`style="transform:rotate(${(k-1)*16}deg)"`)).join("")}</div>`;
+  const streak = S.gm==="streak";
+  const tilt = k => `transform:rotate(${(k-1)*16}deg)`;
+  const decoCards = streak ? ["12","x2","7"].map((c,k)=>GameUI.streakCard(c,"",tilt(k))) : ["bd","ys","rd"].map((c,k)=>cardHTML(c,"","div",`style="${tilt(k)}"`));
+  const deco = `<div class="deco" aria-hidden="true">${decoCards.join("")}</div>`;
   const codeBlock = mode==="practice"
     ? `<section class="wcard invite">${deco}<div class="eyebrow">Solo</div><h2>Practice table</h2>
-         <p>Just you and the bots. Add or remove bots, pick the rules, then deal. Nothing here is shared.</p></section>`
+         <p>Just you and the bots. Add or remove bots, pick a game, then deal. Nothing here is shared.</p></section>`
     : `<section class="wcard invite">${deco}<div class="eyebrow">Your table code</div>
          <div class="tiles" aria-label="Table code ${esc(S.code.split("").join(" "))}">${S.code.split("").map(ch=>`<span>${esc(ch)}</span>`).join("")}</div>
          <p>Send the invite link, or have friends type this code in the lobby. Two to eight players.</p>
@@ -829,10 +984,20 @@ function waitHTML(isHost){
     {v:"wild", t:"Wild Rush", d:"Every card is wild, so anything goes. Swap hands, short frantic rounds.", cards:["ws","wx"]}
   ];
   const md = S.md || "classic";
-  const modes = `<div class="modes" role="radiogroup" aria-label="Game mode">${MODE_INFO.map(m=>`<button class="mode mode-${m.v} ${md===m.v?"on":""}" role="radio" aria-checked="${md===m.v}" ${isHost?`data-act="mode" data-v="${m.v}"`:"disabled"}>
+  const gm = streak ? "streak" : "lastcard";
+  const games = `<div class="modes" role="radiogroup" aria-label="Game">${Object.keys(GAME_INFO).map(k=>{ const g=GAME_INFO[k];
+      const art = k==="streak" ? g.cards.map(c=>GameUI.streakCard(c)).join("") : g.cards.map(c=>cardHTML(c)).join("");
+      return `<button class="mode mode-${k} ${gm===k?"on":""}" role="radio" aria-checked="${gm===k}" ${isHost?`data-act="game" data-v="${k}"`:"disabled"}>
+      <span class="ico" aria-hidden="true">${art}</span><span class="ttl">${g.t}</span><span class="dsc">${g.d}</span></button>`; }).join("")}</div>`;
+  const modes =`<div class="modes" role="radiogroup" aria-label="Game mode">${MODE_INFO.map(m=>`<button class="mode mode-${m.v} ${md===m.v?"on":""}" role="radio" aria-checked="${md===m.v}" ${isHost?`data-act="mode" data-v="${m.v}"`:"disabled"}>
       <span class="ico" aria-hidden="true">${m.cards.map(c=>cardHTML(c)).join("")}</span>
       <span class="ttl">${m.t}</span><span class="dsc">${m.d}</span></button>`).join("")}</div>`;
-  const seg = `<div class="seg" role="radiogroup" aria-label="Points to win">${[100,250,500].map(v=>`<button role="radio" aria-checked="${S.tg===v}" class="${S.tg===v?"on":""}" ${isHost?`data-act="target" data-v="${v}"`:"disabled"}>${v}</button>`).join("")}</div>`;
+  const seg = `<div class="seg" role="radiogroup" aria-label="Points to win">${Engine.TARGETS.map(v=>`<button role="radio" aria-checked="${S.tg===v}" class="${S.tg===v?"on":""}" ${isHost?`data-act="target" data-v="${v}"`:"disabled"}>${v}</button>`).join("")}</div>`;
+  const lcSettings = `<div class="lbl">Mode</div>
+        ${modes}
+        <div class="setrow"><span class="lbl">Play to</span>${seg}</div>
+        <div class="lbl">House rules</div>
+        ${rule}`;
   const host = esc((S.pl[S.hs]||S.pl[0]).n);
   const deal = isHost
     ? `<button class="btn big" data-act="start" ${S.pl.length<2?"disabled":""}>Deal cards</button>
@@ -849,11 +1014,9 @@ function waitHTML(isHost){
     <div class="wcol">
       <section class="panel wcard wset">
         <h3>Game settings${isHost?"":` <span class="count">set by ${host}</span>`}</h3>
-        <div class="lbl">Mode</div>
-        ${modes}
-        <div class="setrow"><span class="lbl">Play to</span>${seg}</div>
-        <div class="lbl">House rules</div>
-        ${rule}
+        <div class="lbl">Game</div>
+        ${games}
+        ${streak ? UI.streak.settingsHTML(S,isHost) : lcSettings}
       </section>
       <div class="wdeal">${deal}</div>
     </div>
@@ -922,6 +1085,7 @@ window.addEventListener("resize", layoutHand);
 /* ======================= animation ======================= */
 function centerOf(el){ const r=el.getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2]; }
 function seatPoint(w){
+  const lane=document.querySelector(`[data-seat="${w}"] .av`); if(lane) return centerOf(lane);
   if(w===mySeat){ const h=$("#hand"); if(h){ const r=h.getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height*0.55]; } }
   const s=document.querySelector(`[data-seat="${w}"] .av`); return s ? centerOf(s) : null;
 }
@@ -935,11 +1099,15 @@ function fly(html, from, to, delay, rot, onEnd){
     {duration:430,delay,easing:"cubic-bezier(.25,.8,.3,1)",fill:"both"});
   a.onfinish=()=>{ el.remove(); onEnd&&onEnd(); };
 }
-function animateEvents(){
-  if(!S || !S.ev) return;
+/* Events the engine logged since the last update. The first update (or a new engine) only sets the baseline. */
+function newEvents(){
+  if(!S || !S.ev) return [];
   const maxK = S.ev.reduce((m,e)=>Math.max(m,e.k),0);
-  if(lastEvK<0 || maxK<lastEvK){ lastEvK=maxK; return; }
-  const evs=S.ev.filter(e=>e.k>lastEvK); lastEvK=maxK; if(!evs.length) return;
+  if(lastEvK<0 || maxK<lastEvK){ lastEvK=maxK; return []; }
+  const evs=S.ev.filter(e=>e.k>lastEvK); lastEvK=maxK; return evs;
+}
+function animateEvents(){
+  const evs=newEvents(); if(!evs.length) return;
   soundEvents(evs);
   evs.forEach(e=>{ if(e.ty==="emo") showEmote(e.w, e.e); });
   if(RM) return;
@@ -1019,6 +1187,7 @@ function confetti(count){
 app.addEventListener("click", e=>{
   const b=e.target.closest("[data-act]"); if(!b || b.disabled) return;
   const act=b.dataset.act;
+  if(S && S.gm==="streak" && view==="table" && UI.streak.click(act,b,S)) return;
   switch(act){
     case "create": createTable(); break;
     case "join": joinTable(($("#code")||{}).value); break;
@@ -1066,7 +1235,9 @@ app.addEventListener("click", e=>{
       const h=myHand(), p=picking; picking=null;
       sendAction({t:"play",i:p.i,c:p.c,to:+b.dataset.to,uno:armed && h.length===2}); armed=false; render(); break;
     }
-    case "mode": hostCmd({c:"mode",v:b.dataset.v}); break;
+    case "mode": hostCmd({c:"opt",k:"mode",v:b.dataset.v}); break;
+    case "game": game=b.dataset.v; store("lc-game",game); hostCmd({c:"game",v:game}); break;
+    case "lobbygame": pickLobbyGame(b.dataset.v==="streak"?"streak":"lastcard"); break;
     case "stackwf": {
       const h=myHand(), i=h.indexOf("wf");
       if(i>=0 && S.ph==="chal" && S.ch && S.ch.to===mySeat){ picking={i,c:"wf"}; render(); }
@@ -1080,8 +1251,8 @@ app.addEventListener("click", e=>{
       setTimeout(()=>{ if(view==="table") render(); }, EMO_COOL+30); // clear the cooldown ring
       break;
     }
-    case "stacktoggle": hostCmd({c:"stack",v:!S.sk}); break;
-    case "target": hostCmd({c:"target",v:+b.dataset.v}); break;
+    case "stacktoggle": hostCmd({c:"opt",k:"stack",v:!S.sk}); break;
+    case "target": hostCmd({c:"opt",k:"target",v:+b.dataset.v}); break;
   }
 });
 // Clicking anywhere else on the table closes the reaction tray.
@@ -1094,6 +1265,12 @@ document.addEventListener("keydown", e=>{
   else if(emoOpen){ emoOpen=false; render(); }
 });
 
+const UI = {
+  streak: GameUI.streak({
+    esc, AVC, initials, SFX, RM, confetti, tbarHTML, reactHTML,
+    me: ()=>mySeat, isHost: ()=>isHost, send: sendAction
+  })
+};
 boot();
 })();
 </script>

@@ -2,14 +2,14 @@
    Runs on the server for online tables and in the browser for practice games. */
 (function (root) {
   "use strict";
+  const Core = typeof module !== "undefined" && module.exports ? require("./core.js") : root.GameCore;
+  const { shuffle, rand } = Core;
   const COLORS = ["r", "y", "g", "b"];
   const CNAME = { r: "Red", y: "Yellow", g: "Green", b: "Blue" };
-  const BOTN = ["Mara", "Juno", "Otis", "Pip", "Rook", "Wren", "Ines", "Taro", "Sol", "Bea", "Kit", "Lumi"];
-  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const rand = (a, b) => a + Math.random() * (b - a);
   /* Modes: "classic" is the standard deck. "wild" (Wild Rush) is an all-wild deck: every card plays on
      anything, nobody picks colors, and "wx" (Wild Swap) trades hands with a chosen player. */
   const MODES = ["classic", "wild"];
+  const TARGETS = [100, 250, 500];
   const WILD_PTS = { w: 5, s: 5, r: 5, d: 5, f: 10, x: 10 }; // low, because every card is a wild
   const points = (c, mode) => mode === "wild" ? WILD_PTS[c[1]] || 5 : c[0] === "w" ? 50 : "srd".includes(c[1]) ? 20 : +c[1];
   const WILD_NAMES = { w: "Wild", f: "Wild Draw Four", s: "Wild Skip", r: "Wild Reverse", d: "Wild Draw Two", x: "Wild Swap" };
@@ -34,7 +34,7 @@
   function Engine(code, hostId, hostName, opts) {
     opts = opts || {};
     const G = {
-      code, phase: "wait", players: [{ p: hostId, n: hostName || "Host", b: false, hand: [], s: 0, u: false }],
+      game: "lastcard", code, phase: "wait", players: [{ p: hostId, n: hostName || "Host", b: false, hand: [], s: 0, u: false }],
       deck: [], disc: [], top: null, col: null, dir: 1, turn: 0, dr: -1, ch: null, uv: -1,
       log: [], evs: [], evk: 0, target: 250, round: 0, dealer: 0, rw: null, hostSeat: 0,
       stack: opts.stack !== false, pen: 0, mode: MODES.includes(opts.mode) ? opts.mode : "classic"
@@ -71,23 +71,11 @@
       if (got) ev({ ty: "draw", w: seat, n: got });
       return got;
     }
-    function addBot() {
-      if (G.players.length >= 8) return false;
-      const used = new Set(G.players.map(p => p.n));
-      const n = BOTN.find(b => !used.has(b)) || ("Bot " + (G.players.length + 1));
-      G.players.push({ p: null, n, b: true, hand: [], s: 0, u: false });
-      log(`${n} joined as a bot`); return true;
-    }
-    function addHuman(id, name) {
-      if (G.players.length >= 8) return -1;
-      G.players.push({ p: id, n: name, b: false, hand: [], s: 0, u: false });
-      log(`${name} sat down`); return G.players.length - 1;
-    }
-    function removeSeat(i) {
-      if (i < 0 || i >= N()) return;
-      const host = G.players[G.hostSeat];
-      G.players.splice(i, 1);
-      G.hostSeat = Math.max(0, G.players.indexOf(host));
+    const { addBot, addHuman, removeSeat, dropGone } = Core.seats(G, log, p => Object.assign(p, { hand: [], u: false }));
+    function setOption(k, v) {
+      if (k === "target" && TARGETS.includes(+v)) G.target = +v;
+      else if (k === "stack") G.stack = !!v;
+      else if (k === "mode" && MODES.includes(v)) G.mode = v;
     }
     function startGame() {
       if (G.players.length < 2) return;
@@ -115,9 +103,7 @@
     }
     function newGame() {
       G.phase = "wait";
-      const host = G.players[G.hostSeat];
-      G.players = G.players.filter(p => !p.gone);
-      G.hostSeat = Math.max(0, G.players.indexOf(host));
+      dropGone();
       G.players.forEach(p => { p.s = 0; p.hand = []; p.u = false; });
       G.rw = null; G.round = 0; G.top = null; G.uv = -1; G.ch = null; G.pen = 0;
     }
@@ -194,11 +180,7 @@
           const v = G.uv; G.uv = -1; ev({ ty: "catch", w: seat, v }); drawCards(v, 2);
           log(`${p.n} caught ${G.players[v].n} without UNO. +2`); botEmote(seat, [0, 5], 0.5);
         } break;
-        case "emo": {
-          const e = a.e | 0, now = Date.now();
-          if (e < 0 || e > 5 || now - (p.emT || 0) < 900) return;
-          p.emT = now; ev({ ty: "emo", w: seat, e }); break;
-        }
+        case "emo": Core.emote(p, seat, a.e, ev); break;
         case "color": if (G.phase === "color" && G.turn === seat && COLORS.includes(a.col)) { G.col = a.col; G.phase = "play"; log(`${p.n} chose ${CNAME[a.col]}`); } break;
         case "chal": if (G.phase === "chal" && G.ch && G.ch.to === seat) resolveChal(!!a.y); break;
         case "draw":
@@ -279,7 +261,7 @@
     /* What one viewer may see: only their own hand. */
     function snap(viewSeat) {
       return {
-        ph: G.phase, code: G.code, tg: G.target, rd: G.round, hs: G.hostSeat, sk: G.stack ? 1 : 0, pen: G.pen, md: G.mode,
+        gm: "lastcard", ph: G.phase, code: G.code, tg: G.target, rd: G.round, hs: G.hostSeat, sk: G.stack ? 1 : 0, pen: G.pen, md: G.mode,
         pl: G.players.map((p, i) => {
           const o = { n: p.n, c: p.hand.length, s: p.s };
           if (p.b) o.b = 1; if (p.u) o.u = 1; if (p.gone) o.x = 1;
@@ -291,10 +273,13 @@
       };
     }
     function stop() { stopped = true; clearTimeout(botTimer); clearTimeout(catchTimer); }
-    return { G, handle, addBot, addHuman, removeSeat, startGame, startRound, newGame, schedule, snap, stop, log };
+    return { G, handle, addBot, addHuman, removeSeat, setOption, startGame, startRound, newGame, schedule, snap, stop, log };
   }
+  Engine.id = "lastcard";
+  Engine.title = "Last Card";
+  Engine.TARGETS = TARGETS;
   Engine.cardLabel = cardLabel;
   Engine.MODES = MODES;
   if (typeof module !== "undefined" && module.exports) module.exports = Engine;
-  else root.Engine = Engine;
+  else (root.Games = root.Games || {}).lastcard = Engine;
 })(typeof self !== "undefined" ? self : this);
