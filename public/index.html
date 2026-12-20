@@ -100,6 +100,7 @@ button,input,select{font:inherit;color:inherit}
 .tlist{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .tlist li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
 .tlist li>div{min-width:0}
+.tlist li .btn{flex:none;white-space:nowrap}
 .tlist .code{font-weight:800;letter-spacing:.18em}
 .tlist .who{color:var(--muted);font-size:14px}
 .empty{color:var(--muted);font-size:15px;padding:14px 0}
@@ -109,6 +110,7 @@ button,input,select{font:inherit;color:inherit}
 .gcards{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
 .guide{background:var(--panel);border:1px solid var(--line);border-radius:24px;overflow:hidden}
 .ghead{display:flex;gap:16px;align-items:center;padding:18px 20px;color:var(--on-felt);background:radial-gradient(ellipse at 15% 0%,var(--felt-a),var(--felt-b) 80%)}
+.ghead>div:last-child,.step>div:last-child{min-width:0}
 .g-hs .ghead{background:radial-gradient(ellipse at 15% 0%,#8A3A1C,#3A1530 60%,#1F1030)}
 .gfan{position:relative;width:84px;height:74px;flex:none}
 .gfan .card{--w:42px;position:absolute;left:21px;top:8px;transform-origin:50% 135%;box-shadow:0 3px 8px rgba(0,0,0,.4)}
@@ -121,7 +123,7 @@ button,input,select{font:inherit;color:inherit}
 .steps{list-style:none;margin:0;padding:6px 20px;display:grid}
 .step{display:flex;gap:14px;align-items:center;padding:12px 0;border-bottom:1px dashed var(--line)}
 .step:last-child{border-bottom:0}
-.sart{width:96px;height:56px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:14px;background:var(--field)}
+.sart{width:96px;height:56px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:14px;background:var(--field);overflow:hidden}
 .sart .card{--w:30px;box-shadow:0 2px 5px rgba(0,0,0,.28)}
 .sart .card+.card{margin-left:-9px}
 .sart .card:nth-child(odd){transform:rotate(-7deg)}.sart .card:nth-child(even){transform:rotate(6deg) translateY(-2px)}
@@ -189,6 +191,7 @@ button,input,select{font:inherit;color:inherit}
 .turnline small{display:block;color:var(--on-felt-muted);font-weight:500;font-size:13px}
 .alert{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);z-index:6;display:flex;gap:10px;align-items:center;background:var(--panel);color:var(--ink);
   border:1px solid var(--line);border-radius:14px;padding:8px 8px 8px 14px;box-shadow:0 10px 30px rgba(0,0,0,.3);white-space:nowrap;font-weight:600;max-width:calc(100% - 20px)}
+.alert .btn{flex:none;white-space:nowrap}
 
 .controls{display:flex;justify-content:center;align-items:center;gap:12px;padding:8px 12px 0;flex-wrap:wrap}
 .me{font-size:14px;color:var(--muted);font-weight:600}
@@ -211,6 +214,11 @@ button,input,select{font:inherit;color:inherit}
 .modal{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:24px;padding:26px;width:min(100%,460px);box-shadow:0 30px 80px rgba(0,0,0,.4);max-height:100%;overflow:auto}
 .modal h2{margin:0 0 6px;font-size:26px;letter-spacing:-.02em;line-height:1.1}
 .modal p{margin:0 0 16px;color:var(--muted)}
+.modal .macts{display:flex;flex-wrap:nowrap;align-items:stretch;gap:10px}
+.modal .macts .btn{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;text-align:center;white-space:nowrap;padding:12px 16px;font-size:15.5px}
+.modal .macts .btn.big{flex:1.35 1 auto}
+.modal .macts .me{flex:1 1 100%}
+.modal .macts:has(.me),.modal .macts:has(.btn:nth-child(3)){flex-wrap:wrap}
 .colors{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
 .colors button{height:84px;border:0;border-radius:16px;color:#fff;font-weight:800;font-size:18px;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.3)}
 .colors button[data-col="y"]{color:#1D1630}
@@ -218,15 +226,15 @@ button,input,select{font:inherit;color:inherit}
 .tiles{display:inline-flex;gap:6px;vertical-align:middle}
 .tiles span{width:40px;height:50px;display:grid;place-items:center;background:var(--key);color:var(--key-ink);border-radius:10px;font-weight:800;font-size:24px;box-shadow:0 3px 0 var(--key-shadow)}
 .plist{list-style:none;margin:14px 0;padding:0;display:grid;gap:8px}
-.plist li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--field)}
-.plist .av{width:34px;height:34px;font-size:14px;border-width:2px}
-.plist .grow{flex:1;font-weight:600;min-width:0}
-.plist .tag{font-size:12px;color:var(--muted)}
-.x{background:none;border:0;cursor:pointer;color:var(--muted);font-size:20px;padding:2px 8px;border-radius:8px}
+.plist li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--field);min-width:0}
+.plist .av{width:34px;height:34px;font-size:14px;border-width:2px;flex:none}
+.plist .grow{flex:1;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plist .tag{font-size:12px;color:var(--muted);flex:none;white-space:nowrap}
+.x{background:none;border:0;cursor:pointer;color:var(--muted);font-size:20px;padding:2px 8px;border-radius:8px;flex:none}
 .select{background:var(--field);border:1.5px solid var(--line);border-radius:10px;padding:8px 10px}
 .bar{height:8px;border-radius:999px;background:var(--line);overflow:hidden;margin-top:4px}
 .bar i{display:block;height:100%;background:var(--green)}
-.score{font-weight:800;font-variant-numeric:tabular-nums}
+.score{font-weight:800;font-variant-numeric:tabular-nums;flex:none;white-space:nowrap}
 .loading{height:100%;display:grid;place-items:center;text-align:center;color:var(--muted)}
 
 /* ---------- stacking, emotes, sound ---------- */
@@ -367,7 +375,7 @@ button,input,select{font:inherit;color:inherit}
 .joinbox .codein{flex:1;min-width:0;max-width:none;border:0;background:none;padding:8px 12px;font-size:20px;text-align:left;letter-spacing:.45em}
 .joinbox .codein:focus-visible{outline:none}
 .joinbox .codein::placeholder{color:var(--muted);opacity:.55}
-.joinbox .btn{padding:10px 18px;border-radius:11px;box-shadow:0 3px 0 var(--key-shadow)}
+.joinbox .btn{flex:none;white-space:nowrap;padding:10px 18px;border-radius:11px;box-shadow:0 3px 0 var(--key-shadow)}
 
 /* game picker (lobby) and the Hot Streak tile on the setup page */
 .gpick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -409,7 +417,8 @@ button,input,select{font:inherit;color:inherit}
   .fan{width:230px;height:160px}.fan .card{--w:80px;left:74px}
   .gcards{grid-template-columns:1fr;gap:16px}
   .ghead{padding:16px}.ghead h3{font-size:21px}
-  .steps{padding:4px 16px}.sart{width:80px}.more summary{padding:14px 16px}.more dl{padding:4px 16px 18px}
+  .steps{padding:4px 16px}.sart{width:82px;padding:0 4px}.sart .card{--w:24px}.sart .card+.card{margin-left:-7px}
+  .more summary{padding:14px 16px}.more dl{padding:4px 16px 18px}
   .tbar{flex-wrap:wrap;gap:6px 8px;padding:8px 10px 6px}
   .tcode{font-size:14px;overflow:hidden;text-overflow:ellipsis}
   .ticker{flex:1 0 100%;margin-left:0;text-align:left;max-width:100%;min-height:0;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -419,36 +428,58 @@ button,input,select{font:inherit;color:inherit}
   .seat{min-width:70px}.av{width:38px;height:38px;font-size:14px}
   .nmtag{font-size:12px;max-width:84px}.mini{height:26px}.mini .card{--w:17px;margin-left:-11px}
   .deck .card,.discard .card{--w:60px}.discard{width:60px;height:calc(60px*1.48)}
+  .penb{top:-32px;font-size:18px;padding:4px 11px}
   .piles{gap:22px}.ring{width:220px;height:220px;margin:-110px 0 0 -110px}
   .hand{height:calc(66px*1.48 + 46px)}.hand .card{--w:66px;bottom:22px}
   .turnline{font-size:15px}
   .wgrid{grid-template-columns:1fr;gap:14px;padding:4px 14px 0}.wcol{gap:14px}.wcard{padding:18px;border-radius:20px}
-  .invite h2{font-size:24px}.invite .tiles span{width:48px;height:58px;font-size:28px}.invite .deco{transform:scale(.8);transform-origin:top right}
-  .wp .plist{grid-template-columns:1fr 1fr}.wp .plist .tag{display:none}.wp .plist li{gap:8px;padding:6px 8px}
+  .invite h2{font-size:24px}.invite .tiles span{width:48px;height:58px;font-size:28px}.invite .deco{transform:scale(.76);transform-origin:top right}
+  .wp .plist{grid-template-columns:1fr 1fr}.wp .plist li{gap:8px;padding:7px 9px}.wp .plist .av{width:30px;height:30px;font-size:12px}.wp .plist .tag{font-size:11px}
   .wdeal{position:sticky;bottom:0;z-index:5;margin:0 -14px;padding:22px 14px calc(14px + env(safe-area-inset-bottom,0px));
     background:linear-gradient(to bottom,transparent,var(--bg) 22px)}
   .rule{padding:10px 12px;gap:10px}.rule .dsc{font-size:12px}
   .react{right:12px;bottom:12px;gap:6px}.rbtn{width:46px;height:46px;font-size:23px}
   .etray{gap:4px;padding:5px}.etray button{width:37px;height:37px;font-size:20px}
-  .modal{padding:20px}
+  .ov{padding:14px}
+  .modal{padding:18px;border-radius:20px}
+  .modal .macts{gap:8px}
+  .modal .macts .btn{padding:11px 10px;font-size:14px}
 }
 @media (max-width:540px){
   .tcode .me{display:none}
+  .controls{gap:8px;padding:6px 10px 0}
+  .controls .btn{padding:9px 14px;font-size:15px}
+  .alert{left:10px;right:68px;bottom:12px;transform:none;max-width:none;white-space:normal;justify-content:space-between;gap:8px;font-size:13px;padding:6px 8px 6px 12px}
   .target{flex-wrap:wrap;gap:6px 10px;padding:10px 12px}
   .tcount{font-size:13px;white-space:normal}
 }
+@media (max-width:480px){
+  .invite .deco{transform:scale(.58);opacity:.72;right:-14px;top:-18px}
+  .invite .tiles span{width:44px;height:54px;font-size:26px}
+}
 @media (max-width:440px){
+  .lobby{padding:16px 14px 44px;gap:20px}
+  .panel{padding:16px}
   .gpick,.modes{grid-template-columns:1fr}
   .starts{grid-template-columns:1fr}
+  .wp .plist{grid-template-columns:1fr}
   .joinbox .codein{font-size:18px;letter-spacing:.28em;padding:8px 10px}
+  .joinbox .btn{padding:10px 14px;font-size:15px}
   .seg button{padding:6px 10px;font-size:13px}
+  .modal h2{font-size:22px}
+  .colors button{height:68px;font-size:16px}
+}
+@media (max-width:420px){
+  .seat{min-width:58px;gap:2px}.av{width:32px;height:32px;font-size:12px}
+  .nmtag{font-size:11px;padding:2px 7px;max-width:70px}.sub{font-size:10.5px;padding:1px 6px}
+  .mini{height:22px}.mini .card{--w:15px;margin-left:-10px}
 }
 @media (max-width:400px){
   .rbtn{width:42px;height:42px;font-size:20px}
   .etray button{width:32px;height:32px;font-size:18px}
 }
-@media (max-width:360px){
-  .wp .plist{grid-template-columns:1fr}
+@media (max-width:330px){
+  .modal .macts .btn{white-space:normal;font-size:13px;padding:10px 8px}
 }
 @media (max-height:520px){
   .tbar{padding:6px 10px}
@@ -1141,7 +1172,7 @@ function overlayHTML(isHost){
     const canStack = S.sk && myHand().includes("wf");
     return `<div class="ov"><div class="modal" role="dialog" aria-modal="true"><h2>${f} played a Wild Draw Four</h2>
       <p>It’s only legal if ${f} had no ${pc} card. Challenge it and, if they were bluffing, they draw ${n} and you play normally. If they weren’t, you draw ${n+2} and lose your turn.${canStack?` Or stack your own Wild Draw Four and pass +${n+4} along.`:""}</p>
-      <div class="row"><button class="btn ghost" data-act="chal" data-y="0" ${isPending()?"disabled":""}>Take ${n} cards</button><button class="btn" data-act="chal" data-y="1" ${isPending()?"disabled":""}>Challenge</button>
+      <div class="row macts"><button class="btn ghost" data-act="chal" data-y="0" ${isPending()?"disabled":""}>Take ${n} cards</button><button class="btn" data-act="chal" data-y="1" ${isPending()?"disabled":""}>Challenge</button>
       ${canStack?`<button class="btn uno" data-act="stackwf" ${isPending()?"disabled":""}>Stack +4</button>`:""}</div></div></div>`;
   }
   if((S.ph==="round"||S.ph==="over") && S.rw){
@@ -1155,7 +1186,7 @@ function overlayHTML(isHost){
       <h2>${over ? `${wn} won the game` : `${wn} went out first`}</h2>
       <p>${w===mySeat?"You score":"They score"} ${S.rw.pts} points from the cards left in other hands.${over?"":` Playing to ${S.tg}.`}</p>
       <ul class="plist">${rows}</ul>
-      <div class="row">${isHost ? (over ? `<button class="btn big" data-act="newgame">Set up a new game</button>` : `<button class="btn big" data-act="next">Deal round ${S.rd+1}</button>`) : `<span class="me">Waiting for ${host} to ${over?"start a new game":"deal"}.</span>`}
+      <div class="row macts">${isHost ? (over ? `<button class="btn big" data-act="newgame">Set up a new game</button>` : `<button class="btn big" data-act="next">Deal round ${S.rd+1}</button>`) : `<span class="me">Waiting for ${host} to ${over?"start a new game":"deal"}.</span>`}
       <button class="btn ghost" data-act="leave">Leave table</button></div></div></div>`;
   }
   return "";

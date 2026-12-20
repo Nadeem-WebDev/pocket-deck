@@ -202,7 +202,7 @@
         const hostName = esc((S.pl[S.hs] || S.pl[0] || { n: "the host" }).n);
         return `<div class="ov"><div class="modal" role="dialog" aria-modal="true"><h2>${title}</h2><p>${body}</p>
           <ul class="plist">${rows}</ul>
-          <div class="row">${ctx.isHost() ? (over ? `<button class="btn big" data-act="newgame">Set up a new game</button>` : `<button class="btn big" data-act="next">Deal round ${S.rd + 1}</button>`)
+          <div class="row macts">${ctx.isHost() ? (over ? `<button class="btn big" data-act="newgame">Set up a new game</button>` : `<button class="btn big" data-act="next">Deal round ${S.rd + 1}</button>`)
             : `<span class="me">Waiting for ${hostName} to ${over ? "start a new game" : "deal"}.</span>`}
           <button class="btn ghost" data-act="leave">Leave table</button></div></div></div>`;
       }
