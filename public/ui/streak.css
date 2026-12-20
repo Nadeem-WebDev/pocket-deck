@@ -24,20 +24,21 @@
 @keyframes flipIn{from{transform:perspective(400px) rotateY(95deg) translateY(-18px) scale(.7);opacity:0}}
 
 /* ---------- table layout ---------- */
-.ts.hs{grid-template-rows:auto minmax(0,1fr) auto}
-.hs-wrap{position:relative;min-height:0;margin:0 12px;display:grid}
-.hs-arena{min-height:0;overflow-y:auto;border-radius:26px;padding:14px 14px 80px;
+.ts.hs{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+.hs-wrap{position:relative;min-height:0;min-width:0;margin:0 12px;display:grid;grid-template-columns:minmax(0,1fr)}
+.hs-arena{min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;border-radius:26px;padding:14px 14px 80px;
   background:radial-gradient(ellipse at 50% 0%,var(--felt-a),var(--felt-b) 75%);border:10px solid var(--rim);
   box-shadow:inset 0 0 0 2px rgba(255,255,255,.07),inset 0 18px 60px rgba(0,0,0,.4)}
-.hs-top{display:flex;align-items:center;justify-content:center;gap:22px;margin:4px 0 16px;min-height:96px}
+.hs-top{display:flex;align-items:center;justify-content:center;gap:22px;margin:4px 0 30px;min-height:96px}
 .hs-deck{position:relative;width:54px;height:calc(54px*1.48);flex:none}
 .hs-deck .card{--w:54px;position:absolute;left:0;top:0}
 .hs-deck .card:nth-child(1){transform:translate(4px,4px)}.hs-deck .card:nth-child(2){transform:translate(2px,2px)}
 .hs-deck .dk{position:absolute;bottom:-22px;left:-10px;right:-10px;text-align:center;font-size:12px;color:var(--on-felt-muted);white-space:nowrap}
-.hs .turnline{margin-top:0;text-align:left}
+.hs .turnline{margin-top:0;text-align:left;min-width:0}
 
 /* ---------- player lanes ---------- */
-.lanes{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.lanes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:12px;min-width:0}
+.lanes:has(> :only-child){grid-template-columns:minmax(0,460px);justify-content:center}
 .lane{position:relative;display:grid;gap:8px;padding:10px 12px;border-radius:18px;color:var(--on-felt);min-width:0;
   background:rgba(19,14,41,.55);border:1px solid rgba(255,255,255,.1);transition:box-shadow .25s,background .25s,opacity .25s}
 .lane.on{background:rgba(19,14,41,.75);box-shadow:0 0 0 3px #fff,0 0 30px 4px rgba(255,255,255,.25)}
@@ -63,29 +64,30 @@
 .lrow .card{--w:38px;margin-left:-7px;box-shadow:0 2px 0 rgba(0,0,0,.25),0 5px 10px rgba(0,0,0,.35)}
 .lane:not(.mine) .lrow .idx,.lane:not(.mine) .hs-nm{display:none}
 .lempty{font-size:13px;color:var(--on-felt-muted)}
-.lfoot{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--on-felt-muted)}
-.lfoot .rs{flex:1}
+.lfoot{display:flex;align-items:center;gap:6px 10px;font-size:12.5px;color:var(--on-felt-muted);min-width:0;flex-wrap:wrap}
+.lfoot .rs{flex:1;min-width:0;white-space:nowrap}
 .lfoot .rs b{color:var(--on-felt);font-size:16px;font-variant-numeric:tabular-nums}
-.lfoot .tot{font-weight:700;font-variant-numeric:tabular-nums}
-.dots6{display:inline-flex;gap:4px}
+.lfoot .tot{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;margin-left:auto}
+.dots6{display:inline-flex;gap:4px;flex:none}
 .dots6 i{width:9px;height:9px;border-radius:50%;border:1.5px solid rgba(255,255,255,.45)}
 .dots6 i.on{background:var(--yellow);border-color:var(--yellow);box-shadow:0 0 6px rgba(245,184,46,.7)}
 
 /* ---------- my row and controls ---------- */
-.hs-mine{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;width:min(100%,1060px);margin:0 auto;padding:12px 16px 14px}
+.hs-mine{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;max-width:1060px;min-width:0;margin:0 auto;padding:12px 16px 14px}
 .lane.mine{background:linear-gradient(160deg,var(--felt-a),var(--felt-b));border-color:transparent;box-shadow:0 10px 26px rgba(10,5,30,.3)}
 .lane.mine.on{box-shadow:0 0 0 3px var(--yellow),0 10px 30px rgba(245,184,46,.35)}
 .lane.mine .lrow{min-height:calc(52px*1.48 + 6px);padding-left:8px}
 .lane.mine .lrow .card{--w:52px;margin-left:-6px}
-.hs-controls{display:grid;gap:10px;justify-items:end}
-.hs-btns{flex-wrap:nowrap}
-.hs-btns .btn small{display:block;font-size:12px;font-weight:600;opacity:.75}
+.hs-controls{display:grid;gap:10px;justify-items:end;min-width:0}
+.hs-btns{flex-wrap:nowrap;align-items:stretch}
+.hs-btns .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;padding:10px 20px;line-height:1.15;text-align:center}
+.hs-btns .btn small{display:block;font-size:12px;font-weight:600;opacity:.8;margin-top:2px}
 .btn.hs-hit{background:var(--red);color:#fff;box-shadow:0 4px 0 #8E1A20}
 .btn.hs-hit:active:not(:disabled){box-shadow:0 1px 0 #8E1A20}
-.odds{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--muted)}
-.odds b{color:var(--ink);font-size:16px;min-width:3ch;text-align:right;font-variant-numeric:tabular-nums}
-.odds em{font-style:normal;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#fff;background:#0F9E94;border-radius:999px;padding:2px 8px}
-.ometer{width:120px;height:9px;border-radius:999px;background:var(--line);overflow:hidden}
+.odds{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;font-size:13px;font-weight:700;color:var(--muted);min-width:0;max-width:100%}
+.odds b{color:var(--ink);font-size:15px;min-width:3ch;text-align:right;font-variant-numeric:tabular-nums}
+.odds em{font-style:normal;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#fff;background:#0F9E94;border-radius:999px;padding:2px 8px;white-space:nowrap;flex:none}
+.ometer{width:120px;min-width:60px;height:9px;border-radius:999px;background:var(--line);overflow:hidden}
 .ometer i{display:block;height:100%;border-radius:inherit;transition:width .3s}
 .odds.cool .ometer i{background:var(--green)}.odds.warm .ometer i{background:var(--yellow)}.odds.hot .ometer i{background:var(--red)}
 
@@ -101,10 +103,11 @@
 
 @media (max-width:760px){
   .hs-wrap{margin:0 8px}
-  .hs-arena{padding:10px 10px 70px;border-width:7px;border-radius:20px}
-  .hs-top{min-height:84px;margin-bottom:12px;gap:16px}
-  .lanes{grid-template-columns:1fr 1fr;gap:8px}
-  .lane{padding:8px 9px;gap:6px}
+  .hs-arena{padding:10px 10px 72px;border-width:7px;border-radius:20px}
+  .hs-top{min-height:80px;margin:2px 0 28px;gap:14px}
+  .lanes{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .lanes:has(> :only-child){grid-template-columns:minmax(0,1fr)}
+  .lane{padding:8px 10px;gap:6px}
   .lane:not(.mine) .lhead .av{display:none}
   .lane:not(.mine) .lname small,.lane:not(.mine) .lfoot .tot,.lane:not(.mine) .rsl{display:none}
   .lane:not(.mine).st-in:not(.on) .chip{display:none}
@@ -113,13 +116,31 @@
   .lane:not(.mine) .lrow{min-height:calc(28px*1.48 + 4px);padding-left:11px;row-gap:4px}
   .lane:not(.mine) .lrow .card{--w:28px;margin-left:-9px}
   .lane:not(.mine) .dots6 i{width:7px;height:7px}
-  .hs-mine{grid-template-columns:1fr;gap:10px;padding:10px 10px 12px}
+  .lanes:has(> :only-child) .lane:not(.mine) .lhead .av{display:grid}
+  .lanes:has(> :only-child) .lane:not(.mine) .lfoot .tot,.lanes:has(> :only-child) .lane:not(.mine) .rsl{display:inline}
+  .lanes:has(> :only-child) .lane:not(.mine) .lrow{min-height:calc(36px*1.48 + 4px);padding-left:9px}
+  .lanes:has(> :only-child) .lane:not(.mine) .lrow .card{--w:36px;margin-left:-7px}
+  .hs-mine{grid-template-columns:minmax(0,1fr);gap:10px;padding:10px 10px 12px}
   .hs-controls{justify-items:stretch}
-  .hs-btns .btn{flex:1}
-  .ometer{flex:1;width:auto}
+  .hs-btns .btn{flex:1;min-width:0;padding:10px 12px;font-size:16px}
+  .odds{font-size:12.5px}
+  .ometer{flex:1 1 64px;width:auto}
   .lane.mine .lrow{min-height:calc(44px*1.48 + 4px);padding-left:8px}
   .lane.mine .lrow .card{--w:44px;margin-left:-6px}
   .legend{grid-template-columns:1fr}
+}
+@media (max-width:360px){
+  .lanes{grid-template-columns:minmax(0,1fr)}
+  .lane.mine .rsl{display:none}
+  .odds em{font-size:10px;padding:2px 6px}
+}
+@media (max-height:520px) and (min-width:560px){
+  .hs-mine{grid-template-columns:minmax(0,1fr) auto;padding:6px 10px 8px;gap:10px}
+  .hs-controls{justify-items:end}
+  .hs-btns .btn{min-height:46px;padding:8px 14px;font-size:15px}
+  .lane.mine{padding:6px 10px;gap:4px}
+  .lane.mine .lrow{min-height:calc(36px*1.48 + 4px)}
+  .lane.mine .lrow .card{--w:36px}
 }
 @media (prefers-reduced-motion: reduce){
   .card.fresh,.lane.shake{animation:none}
