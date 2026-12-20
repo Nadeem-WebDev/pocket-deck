@@ -136,7 +136,7 @@
       ev({ ty: "play", w: seat, c, pen: G.pen });
       const chose = c[0] === "w" && !wild() ? ` and chose ${CNAME[col]}` : "";
       log(stacked ? `${p.n} stacked a ${cardLabel(c)}${chose}. The stack is +${G.pen}` : `${p.n} played ${cardLabel(c)}${chose}`);
-      if (p.hand.length === 1 && c !== "x") { if (uno) { p.u = true; log(`${p.n} called UNO!`); ev({ ty: "uno", w: seat }); } else { p.u = false; G.uv = seat; } }
+      if (p.hand.length === 1 && c !== "wx") { if (uno) { p.u = true; log(`${p.n} called UNO!`); ev({ ty: "uno", w: seat }); } else { p.u = false; G.uv = seat; } }
       const nx = idx(seat + G.dir);
       if (p.hand.length === 0) { // going out with a Wild Swap just goes out
         if (hit && !G.stack && !chal) drawCards(nx, hit);
