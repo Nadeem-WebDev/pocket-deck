@@ -34,13 +34,13 @@
   function Engine(code, hostId, hostName, opts) {
     opts = opts || {};
     const G = {
-      game: "lastcard", code, phase: "wait", players: [{ p: hostId, n: hostName || "Host", b: false, hand: [], s: 0, u: false }],
+      game: "lastcard", code, phase: "wait", players: [{ p: hostId, n: hostName || "Host", b: false, hand: [], s: 0, u: false, tok: opts.hostTok || null }],
       deck: [], disc: [], top: null, col: null, dir: 1, turn: 0, dr: -1, ch: null, uv: -1,
       log: [], evs: [], evk: 0, target: 250, round: 0, dealer: 0, rw: null, hostSeat: 0,
       stack: opts.stack !== false, pen: 0, mode: MODES.includes(opts.mode) ? opts.mode : "classic"
     };
     const wild = () => G.mode === "wild";
-    let botTimer = null, catchTimer = null, stopped = false;
+    let botTimer = null, botKey = null, catchTimer = null, stopped = false;
     const onChange = opts.onChange || (() => {});
     const delay = opts.botDelay || 850;
 
@@ -73,9 +73,10 @@
     }
     const { addBot, addHuman, removeSeat, dropGone } = Core.seats(G, log, p => Object.assign(p, { hand: [], u: false }));
     function setOption(k, v) {
-      if (k === "target" && TARGETS.includes(+v)) G.target = +v;
-      else if (k === "stack") G.stack = !!v;
-      else if (k === "mode" && MODES.includes(v)) G.mode = v;
+      if (k === "target" && TARGETS.includes(+v) && G.target !== +v) { G.target = +v; return true; }
+      if (k === "stack" && G.stack !== !!v) { G.stack = !!v; return true; }
+      if (k === "mode" && MODES.includes(v) && G.mode !== v) { G.mode = v; return true; }
+      return false;
     }
     function startGame() {
       if (G.players.length < 2) return;
@@ -117,29 +118,30 @@
     function play(seat, i, c, col, uno, to) {
       // With stacking on, the target of a Wild Draw Four may answer it with their own.
       const restack = G.phase === "chal" && G.stack && G.ch && G.ch.to === seat && c === "wf";
-      if (G.turn !== seat || (G.phase !== "play" && G.phase !== "drawn" && !restack)) return;
-      if (G.phase === "drawn" && i !== G.dr) return;
+      if (G.turn !== seat || (G.phase !== "play" && G.phase !== "drawn" && !restack)) return false;
+      if (G.phase === "drawn" && i !== G.dr) return false;
       const p = G.players[seat];
-      if (p.hand[i] !== c || !canPlay(c)) return;
-      if (c[0] === "w" && !wild() && !COLORS.includes(col)) return;
-      if (c === "wx" && (!(to >= 0 && to < N()) || to === seat)) return;
+      if (p.hand[i] !== c || !canPlay(c)) return false;
+      if (c[0] === "w" && !wild() && !COLORS.includes(col)) return false;
+      if (c === "wx" && (!(to >= 0 && to < N()) || to === seat)) return false;
       clearUv(seat);
       const prev = G.col;
-      const legal = c !== "wf" || !p.hand.some((x, j) => j !== i && x[0] === G.col);
       const stacked = G.pen > 0;
-      // hit: cards the next player must draw. A classic Wild Draw Four goes through the challenge step instead.
-      const hit = c[1] === "d" ? 2 : c === "wf" ? 4 : 0, chal = c === "wf" && !wild();
+      // Stacking a Wild Draw Four on top of an existing +4 stack is always legal; only the first +4 can be challenged.
+      const legal = c !== "wf" || stacked || !p.hand.some((x, j) => j !== i && x[0] === G.col);
+      // hit: cards the next player must draw. Only the first classic Wild Draw Four goes through the challenge step.
+      const hit = c[1] === "d" ? 2 : c === "wf" ? 4 : 0, chal = c === "wf" && !wild() && !stacked;
       p.hand.splice(i, 1); G.disc.push(c); G.top = c; G.col = wild() ? null : c[0] === "w" ? col : c[0]; G.dr = -1; G.phase = "play"; G.ch = null;
       if (hit && (G.stack || chal)) G.pen += hit;
       ev({ ty: "play", w: seat, c, pen: G.pen });
       const chose = c[0] === "w" && !wild() ? ` and chose ${CNAME[col]}` : "";
       log(stacked ? `${p.n} stacked a ${cardLabel(c)}${chose}. The stack is +${G.pen}` : `${p.n} played ${cardLabel(c)}${chose}`);
-      if (p.hand.length === 1) { if (uno) { p.u = true; log(`${p.n} called UNO!`); ev({ ty: "uno", w: seat }); } else { p.u = false; G.uv = seat; } }
+      if (p.hand.length === 1 && c !== "wx") { if (uno) { p.u = true; log(`${p.n} called UNO!`); ev({ ty: "uno", w: seat }); } else { p.u = false; G.uv = seat; } }
       const nx = idx(seat + G.dir);
       if (p.hand.length === 0) { // going out with a Wild Swap just goes out
         if (hit && !G.stack && !chal) drawCards(nx, hit);
         if (G.pen) { drawCards(nx, G.pen); G.pen = 0; }
-        endRound(seat); return;
+        endRound(seat); return true;
       }
       switch (c[1]) {
         case "s": log(`${G.players[nx].n} is skipped`); advance(2); break;
@@ -161,44 +163,59 @@
         }
         default: advance(1);
       }
+      return true;
     }
     function resolveChal(y) {
-      if (G.phase !== "chal") return;
-      // n is 4 for a single Wild Draw Four, more when several were stacked.
+      if (G.phase !== "chal") return false;
       const { f, to, legal } = G.ch, n = G.pen || 4; G.ch = null; G.pen = 0; G.phase = "play"; G.turn = to;
       const P = G.players;
       if (y) ev({ ty: "chal", w: to, ok: !legal });
       if (!y) { drawCards(to, n); log(`${P[to].n} took ${n} cards`); botEmote(to, [1, 2], 0.5); advance(1); }
       else if (legal) { drawCards(to, n + 2); log(`${P[to].n} challenged and lost, drawing ${n + 2}`); botEmote(to, [1, 2], 0.6); advance(1); }
       else { drawCards(f, n); log(`${P[to].n} caught ${P[f].n} bluffing. ${P[f].n} draws ${n}`); botEmote(to, [0, 4], 0.6); }
+      return true;
     }
     function handle(seat, a) {
-      const p = G.players[seat]; if (!p || !a || typeof a !== "object") return;
+      const p = G.players[seat]; if (!p || !a || typeof a !== "object") return false;
       switch (a.t) {
-        case "uno": if (G.uv === seat && p.hand.length === 1) { G.uv = -1; p.u = true; log(`${p.n} called UNO!`); ev({ ty: "uno", w: seat }); } break;
-        case "catch": if (G.uv >= 0 && G.uv !== seat && a.k === G.uv) {
-          const v = G.uv; G.uv = -1; ev({ ty: "catch", w: seat, v }); drawCards(v, 2);
-          log(`${p.n} caught ${G.players[v].n} without UNO. +2`); botEmote(seat, [0, 5], 0.5);
-        } break;
-        case "emo": Core.emote(p, seat, a.e, ev); break;
-        case "color": if (G.phase === "color" && G.turn === seat && COLORS.includes(a.col)) { G.col = a.col; G.phase = "play"; log(`${p.n} chose ${CNAME[a.col]}`); } break;
-        case "chal": if (G.phase === "chal" && G.ch && G.ch.to === seat) resolveChal(!!a.y); break;
+        case "uno":
+          if (G.uv === seat && p.hand.length === 1) { G.uv = -1; p.u = true; log(`${p.n} called UNO!`); ev({ ty: "uno", w: seat }); return true; }
+          return false;
+        case "catch":
+          if (G.uv >= 0 && G.uv !== seat && a.k === G.uv) {
+            const v = G.uv; G.uv = -1; ev({ ty: "catch", w: seat, v }); drawCards(v, 2);
+            log(`${p.n} caught ${G.players[v].n} without UNO. +2`); botEmote(seat, [0, 5], 0.5);
+            return true;
+          }
+          return false;
+        case "emo": return Core.emote(p, seat, a.e) ? "emo" : false;
+        case "color":
+          if (G.phase === "color" && G.turn === seat && COLORS.includes(a.col)) {
+            G.col = a.col; G.phase = "play"; log(`${p.n} chose ${CNAME[a.col]}`); return true;
+          }
+          return false;
+        case "chal":
+          if (G.phase === "chal" && G.ch && G.ch.to === seat) return resolveChal(!!a.y);
+          return false;
         case "draw":
-          if (G.phase !== "play" || G.turn !== seat) return;
+          if (G.phase !== "play" || G.turn !== seat) return false;
           clearUv(seat);
           if (G.pen) {
             const n = G.pen; G.pen = 0; drawCards(seat, n);
-            log(`${p.n} took the stack: ${n} cards`); if (n >= 4) botEmote(seat, [1, 2], 0.6); advance(1); break;
+            log(`${p.n} took the stack: ${n} cards`); if (n >= 4) botEmote(seat, [1, 2], 0.6); advance(1); return true;
           }
           if (drawCards(seat, 1)) {
             const c = p.hand[p.hand.length - 1];
             if (canPlay(c)) { G.phase = "drawn"; G.dr = p.hand.length - 1; }
             else { log(`${p.n} drew a card`); advance(1); }
           } else { log(`${p.n} had nothing to draw and passed`); advance(1); }
-          break;
-        case "pass": if (G.phase === "drawn" && G.turn === seat) { G.phase = "play"; G.dr = -1; log(`${p.n} drew and kept the card`); advance(1); } break;
-        case "play": play(seat, a.i | 0, String(a.c || ""), a.col, !!a.uno, a.to == null ? -1 : a.to | 0); break;
+          return true;
+        case "pass":
+          if (G.phase === "drawn" && G.turn === seat) { G.phase = "play"; G.dr = -1; log(`${p.n} drew and kept the card`); advance(1); return true; }
+          return false;
+        case "play": return play(seat, a.i | 0, String(a.c || ""), a.col, !!a.uno, a.to == null ? -1 : a.to | 0);
       }
+      return false;
     }
     function bestColor(h) {
       const n = { r: 0, y: 0, g: 0, b: 0 }; h.forEach(c => { if (n[c[0]] != null) n[c[0]]++; });
@@ -207,7 +224,8 @@
     }
     function botStep() {
       if (G.phase === "chal") {
-        const to = G.ch.to, bp = G.players[to]; if (!bp.b) return;
+        if (!G.ch) return;
+        const to = G.ch.to, bp = G.players[to]; if (!bp || !bp.b) return;
         const j = G.stack ? bp.hand.indexOf("wf") : -1;
         if (j >= 0 && Math.random() < 0.9) {
           handle(to, { t: "play", i: j, c: "wf", col: bestColor(bp.hand.filter((_, k) => k !== j)), uno: bp.hand.length === 2 && Math.random() < 0.85 });
@@ -233,8 +251,8 @@
       const opts = p.hand.map((c, i) => ({ c, i })).filter(o => canPlay(o.c)).map(o => {
         const c = o.c; let sc;
         if (wild()) sc = c === "wx" ? (p.hand.length === 1 ? 50 : swapGain >= 2 ? 30 + swapGain * 5 : -99)
-          : c === "wf" ? (threat ? 60 : 8) : "sdr".includes(c[1]) ? (threat ? 40 : 10) : 5;
-        else if (c === "wf") sc = hasCol ? (Math.random() < 0.12 ? 3 : -99) : (threat ? 60 : 2);
+          : c === "wf" ? (G.pen > 0 ? 80 : threat ? 60 : 8) : "sdr".includes(c[1]) ? (threat ? 40 : 10) : 5;
+        else if (c === "wf") sc = G.pen > 0 ? 80 : hasCol ? (Math.random() < 0.12 ? 3 : -99) : (threat ? 60 : 2);
         else if (c === "ww") sc = threat ? 18 : 1;
         else sc = 10 + (c[0] === G.col ? 4 : 0) + ("sdr".includes(c[1]) ? (threat ? 40 : 6) : +c[1] * 0.4);
         return { ...o, sc: sc + Math.random() * 2 };
@@ -244,13 +262,20 @@
       handle(s, { t: "play", i: pick.i, c: pick.c, col: pick.c[0] === "w" ? colFor(pick.i) : null, uno, to: swapTo });
     }
     function schedule() {
-      clearTimeout(botTimer); botTimer = null;
-      if (stopped) return;
-      const actor = G.phase === "chal" ? G.ch.to : G.turn;
-      if (["play", "drawn", "color", "chal"].includes(G.phase) && G.players[actor] && G.players[actor].b) {
-        botTimer = setTimeout(() => { botStep(); onChange(); }, delay + rand(0, 650) + (G.uv >= 0 ? 1300 : 0));
+      if (stopped) { clearTimeout(botTimer); botTimer = null; botKey = null; return; }
+      const actor = G.phase === "chal" ? (G.ch ? G.ch.to : -1) : G.turn;
+      const shouldBot = ["play", "drawn", "color", "chal"].includes(G.phase) && actor >= 0 && G.players[actor] && G.players[actor].b;
+      if (shouldBot) {
+        const key = `${G.round}:${G.phase}:${actor}:${G.dr}:${G.pen}:${G.players[actor].hand.length}`;
+        if (!botTimer || botKey !== key) {
+          clearTimeout(botTimer);
+          botKey = key;
+          botTimer = setTimeout(() => { botTimer = null; botKey = null; botStep(); onChange(); }, delay + rand(0, 650) + (G.uv >= 0 ? 1300 : 0));
+        }
+      } else {
+        clearTimeout(botTimer); botTimer = null; botKey = null;
       }
-      if (G.uv >= 0 && !G.players[G.uv].b && !catchTimer) {
+      if (G.uv >= 0 && G.players[G.uv] && !G.players[G.uv].b && !catchTimer) {
         const v = G.uv, bots = G.players.map((p, i) => p.b && i !== v ? i : -1).filter(i => i >= 0);
         if (bots.length) catchTimer = setTimeout(() => {
           catchTimer = null;
@@ -268,11 +293,11 @@
           if (i === viewSeat) o.h = p.hand.join("");
           return o;
         }),
-        top: G.top, col: G.col, dir: G.dir, t: G.turn, dr: G.dr, uv: G.uv, dk: G.deck.length,
+        top: G.top, dc: G.disc.length, col: G.col, dir: G.dir, t: G.turn, dr: G.dr, uv: G.uv, dk: G.deck.length,
         ch: G.ch ? { f: G.ch.f, to: G.ch.to, pc: G.ch.pc } : null, lg: G.log.slice(-3), ev: G.evs.slice(-8), rw: G.rw
       };
     }
-    function stop() { stopped = true; clearTimeout(botTimer); clearTimeout(catchTimer); }
+    function stop() { stopped = true; clearTimeout(botTimer); botTimer = null; botKey = null; clearTimeout(catchTimer); catchTimer = null; }
     return { G, handle, addBot, addHuman, removeSeat, setOption, startGame, startRound, newGame, schedule, snap, stop, log };
   }
   Engine.id = "lastcard";

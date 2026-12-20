@@ -3,6 +3,7 @@
 /* ---------- cards ---------- */
 .hs-card .big{font-size:calc(var(--w)*.62)}
 .hs-card .big.ten{font-size:calc(var(--w)*.46);letter-spacing:-.06em}
+.hs-card .idx{text-shadow:0 1px 2px rgba(0,0,0,.45)}
 .hs-sp .big svg{width:58%;color:#fff}
 .hs-mod .big{font-size:calc(var(--w)*.36);letter-spacing:-.05em}
 .hs-x2 .big{font-size:calc(var(--w)*.44)}
@@ -10,7 +11,7 @@
 .hs-mod .face{background:repeating-radial-gradient(circle at 50% 45%,rgba(255,255,255,.12) 0 3px,transparent 3px 9px),var(--cc)}
 .hs-sp .face::before{display:none}
 .hs-nm{position:absolute;left:0;right:0;bottom:8%;z-index:1;text-align:center;color:#fff;font-weight:800;font-size:calc(var(--w)*.13);
-  letter-spacing:.04em;text-transform:uppercase;line-height:1}
+  letter-spacing:.04em;text-transform:uppercase;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.5)}
 .hs-back .face{background:repeating-linear-gradient(45deg,rgba(255,255,255,.05) 0 6px,transparent 6px 12px),linear-gradient(160deg,#3A1F4F,#1B1030)}
 .hs-back .face::before{display:none}
 .hs-back .big svg{width:56%}
@@ -37,7 +38,7 @@
 
 /* ---------- player lanes ---------- */
 .lanes{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
-.lane{position:relative;display:grid;gap:8px;padding:10px 12px;border-radius:18px;color:var(--on-felt);
+.lane{position:relative;display:grid;gap:8px;padding:10px 12px;border-radius:18px;color:var(--on-felt);min-width:0;
   background:rgba(19,14,41,.55);border:1px solid rgba(255,255,255,.1);transition:box-shadow .25s,background .25s,opacity .25s}
 .lane.on{background:rgba(19,14,41,.75);box-shadow:0 0 0 3px #fff,0 0 30px 4px rgba(255,255,255,.25)}
 .lane.st-bust .lrow .card:not(.dup){filter:grayscale(.75) brightness(.7)}
@@ -58,9 +59,8 @@
 .lane.frozen .lrow .card{filter:saturate(.6) brightness(1.05) hue-rotate(-8deg)}
 .netb{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#0F9E94;color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.25)}
 .netb svg{width:16px;height:16px}
-.lrow{display:flex;align-items:center;min-height:calc(38px*1.48 + 6px);padding-left:2px}
-.lrow .card{--w:38px;box-shadow:0 2px 0 rgba(0,0,0,.25),0 5px 10px rgba(0,0,0,.35)}
-.lrow .card+.card{margin-left:-7px}
+.lrow{display:flex;flex-wrap:wrap;align-items:center;row-gap:6px;min-height:calc(38px*1.48 + 6px);padding:2px 4px 2px 9px}
+.lrow .card{--w:38px;margin-left:-7px;box-shadow:0 2px 0 rgba(0,0,0,.25),0 5px 10px rgba(0,0,0,.35)}
 .lane:not(.mine) .lrow .idx,.lane:not(.mine) .hs-nm{display:none}
 .lempty{font-size:13px;color:var(--on-felt-muted)}
 .lfoot{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--on-felt-muted)}
@@ -75,9 +75,8 @@
 .hs-mine{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;width:min(100%,1060px);margin:0 auto;padding:12px 16px 14px}
 .lane.mine{background:linear-gradient(160deg,var(--felt-a),var(--felt-b));border-color:transparent;box-shadow:0 10px 26px rgba(10,5,30,.3)}
 .lane.mine.on{box-shadow:0 0 0 3px var(--yellow),0 10px 30px rgba(245,184,46,.35)}
-.lane.mine .lrow{min-height:calc(52px*1.48 + 6px)}
-.lane.mine .lrow .card{--w:52px}
-.lane.mine .lrow .card+.card{margin-left:-6px}
+.lane.mine .lrow{min-height:calc(52px*1.48 + 6px);padding-left:8px}
+.lane.mine .lrow .card{--w:52px;margin-left:-6px}
 .hs-controls{display:grid;gap:10px;justify-items:end}
 .hs-btns{flex-wrap:nowrap}
 .hs-btns .btn small{display:block;font-size:12px;font-weight:600;opacity:.75}
@@ -111,15 +110,15 @@
   .lane:not(.mine).st-in:not(.on) .chip{display:none}
   .lane:not(.mine) .chip{font-size:10px;padding:2px 6px}
   .lane:not(.mine) .netb{width:22px;height:22px}
-  .lane:not(.mine) .lrow .card{--w:28px}
-  .lane:not(.mine) .lrow .card+.card{margin-left:-9px}
-  .lane:not(.mine) .lrow{min-height:calc(28px*1.48 + 4px)}
+  .lane:not(.mine) .lrow{min-height:calc(28px*1.48 + 4px);padding-left:11px;row-gap:4px}
+  .lane:not(.mine) .lrow .card{--w:28px;margin-left:-9px}
   .lane:not(.mine) .dots6 i{width:7px;height:7px}
   .hs-mine{grid-template-columns:1fr;gap:10px;padding:10px 10px 12px}
   .hs-controls{justify-items:stretch}
   .hs-btns .btn{flex:1}
   .ometer{flex:1;width:auto}
-  .lane.mine .lrow .card{--w:44px}
+  .lane.mine .lrow{min-height:calc(44px*1.48 + 4px);padding-left:8px}
+  .lane.mine .lrow .card{--w:44px;margin-left:-6px}
   .legend{grid-template-columns:1fr}
 }
 @media (prefers-reduced-motion: reduce){

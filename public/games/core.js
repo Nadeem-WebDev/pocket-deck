@@ -16,9 +16,9 @@
       G.players.push(blank({ p: null, n, b: true, s: 0 }));
       log(`${n} joined as a bot`); return true;
     }
-    function addHuman(id, name) {
+    function addHuman(id, name, tok) {
       if (G.players.length >= MAX_SEATS) return -1;
-      G.players.push(blank({ p: id, n: name, b: false, s: 0 }));
+      G.players.push(blank({ p: id, n: name, b: false, s: 0, tok: tok || null }));
       log(`${name} sat down`); return G.players.length - 1;
     }
     function removeSeat(i) {
@@ -36,22 +36,31 @@
     return { addBot, addHuman, removeSeat, dropGone };
   }
 
-  /* Reactions: the emote index is shared with the client, and each player is limited to one per 900ms. */
-  function emote(p, seat, e, ev) {
+  /* Reactions: the emote index is shared with the client, and each player is limited to one per 900ms.
+     Returns true if accepted. Human emotes are relayed without rebroadcasting full table state. */
+  function emote(p, seat, e) {
     e = e | 0; const now = Date.now();
-    if (e < 0 || e > 5 || now - (p.emT || 0) < 900) return;
-    p.emT = now; ev({ ty: "emo", w: seat, e });
+    if (e < 0 || e > 5 || now - (p.emT || 0) < 900) return false;
+    p.emT = now; return true;
   }
 
-  /* Host commands that work the same in every game. Returns false for an unknown command. */
+  /* Host commands that work the same in every game. Returns true when state changed. */
   function hostCmd(E, m) {
     const G = E.G;
     switch (m.c) {
-      case "addbot": if (G.phase === "wait") E.addBot(); return true;
-      case "kick": { const i = m.i | 0; if (G.phase === "wait" && G.players[i] && G.players[i].b) E.removeSeat(i); return true; }
-      case "opt": if (G.phase === "wait") E.setOption(String(m.k || ""), m.v); return true;
-      case "start": if (G.phase === "wait") E.startGame(); return true;
-      case "next": if (G.phase === "round") E.startRound(); return true;
+      case "addbot": return G.phase === "wait" ? !!E.addBot() : false;
+      case "kick": {
+        const i = m.i | 0;
+        if (G.phase === "wait" && G.players[i] && G.players[i].b) { E.removeSeat(i); return true; }
+        return false;
+      }
+      case "opt": return G.phase === "wait" ? E.setOption(String(m.k || ""), m.v) !== false : false;
+      case "start":
+        if (G.phase === "wait" && G.players.length >= 2) { E.startGame(); return true; }
+        return false;
+      case "next":
+        if (G.phase === "round") { E.startRound(); return true; }
+        return false;
     }
     return false;
   }
@@ -59,12 +68,12 @@
   /* Rebuild a waiting table as another game, keeping everyone in their seats. */
   function switchGame(Make, E, code, onChange) {
     const old = E.G, host = old.players[old.hostSeat] || old.players[0];
-    const N = Make(code, host.p, host.n, { onChange });
+    const N = Make(code, host ? host.p : null, host ? host.n : "Host", { onChange });
     N.G.players = [];
     for (const p of old.players) {
-      if (p.b) N.addBot(p.n); else N.addHuman(p.p, p.n);
+      if (p.b) N.addBot(p.n); else N.addHuman(p.p, p.n, p.tok);
     }
-    N.G.hostSeat = Math.max(0, old.players.indexOf(host));
+    N.G.hostSeat = host ? Math.max(0, old.players.indexOf(host)) : 0;
     N.G.log = [`Switched to ${Make.title}`];
     E.stop();
     return N;

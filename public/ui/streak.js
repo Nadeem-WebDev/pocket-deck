@@ -6,8 +6,8 @@
   const STREAK = Engine.STREAK;
   const isNum = c => /^\d+$/.test(c);
   const isMod = c => c[0] === "+" || c === "x2";
-  // Number cards run from cool (0) to hot (12).
-  const HEAT = ["#5E6B85", "#2266D6", "#1F7FD0", "#0E95BE", "#0F9E94", "#22A55B", "#76AD22", "#C9A00E", "#E08A12", "#E2702B",
+  // Number cards run from cool (0) to hot (12), tuned for crisp contrast with white text.
+  const HEAT = ["#5E6B85", "#2266D6", "#1F7FD0", "#0E95BE", "#0F9E94", "#22A55B", "#639619", "#A87E04", "#C86F0A", "#D9621F",
     "#E2363E", "#D9428F", "#9B5DE5"];
   const SVG = {
     FZ: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 2.5v19M3.8 7.25l16.4 9.5M3.8 16.75l16.4-9.5"/><path d="M9.5 3.8L12 6l2.5-2.2M9.5 20.2L12 18l2.5 2.2M3.3 10.5l3.2-.6-1-3.2M20.7 13.5l-3.2.6 1 3.2M3.3 13.5l3.2.6-1 3.2M20.7 10.5l-3.2-.6 1-3.2"/></svg>',
@@ -31,7 +31,7 @@
     }
     if (isMod(c)) {
       const t = c === "x2" ? "×2" : c;
-      return `${open("hs-mod" + (c === "x2" ? " hs-x2" : ""), c === "x2" ? "#B4381F" : "#E9A400")}<div class="big">${t}</div><span class="hs-nm">${c === "x2" ? "double" : "bonus"}</span></div></div>`;
+      return `${open("hs-mod" + (c === "x2" ? " hs-x2" : ""), c === "x2" ? "#B4381F" : "#C47D00")}<div class="big">${t}</div><span class="hs-nm">${c === "x2" ? "double" : "bonus"}</span></div></div>`;
     }
     return `${open("hs-sp", ACT[c].col)}<div class="big">${SVG[c]}</div><span class="hs-nm">${ACT[c].name}</span></div></div>`;
   }
@@ -41,31 +41,47 @@
   root.GameUI.streak = function (ctx) {
     const { esc, AVC, initials, SFX } = ctx;
     // fresh: seat -> index of the first card that just arrived in that row (it flips in).
-    let fresh = {}, prevRows = null, prevRound = null, lastPhase = null, wasMine = false;
+    let fresh = {}, freshDup = {}, prevRows = null, prevDups = null, prevRound = null, lastPhase = null, wasMine = false;
+
+    function reset() {
+      fresh = {}; freshDup = {}; prevRows = null; prevDups = null; prevRound = null; lastPhase = null; wasMine = false;
+    }
 
     const nums = p => p.r.filter(isNum);
     const distinct = p => new Set(nums(p)).size;
     function bustOdds(S, p) {
-      if (!S.dk) return 0;
+      const total = S.pool != null ? S.pool : S.dk;
+      if (!total) return 0;
       const have = new Set(nums(p)); let n = 0;
       for (const c of have) n += (S.mix && S.mix[c]) || 0;
-      return n / S.dk;
+      return n / total;
     }
     const stateName = p => p.fz ? "Frozen" : { in: "Playing", stay: "Stayed", bust: "Bust", streak: "Hot Streak!" }[p.st];
 
     function onSnap(S) {
       const me = ctx.me();
       // Cards that weren't in a row last time get the flip-in animation.
-      fresh = {};
+      fresh = {}; freshDup = {};
       if (S.rd === prevRound && prevRows) {
-        S.pl.forEach((p, i) => { const was = prevRows[i] || 0; if (p.r.length > was) fresh[i] = was; });
-      } else if (S.rd !== prevRound) S.pl.forEach((p, i) => { if (p.r.length) fresh[i] = 0; });
-      prevRows = S.pl.map(p => p.r.length); prevRound = S.rd;
+        S.pl.forEach((p, i) => {
+          const was = prevRows[i] || 0;
+          if (p.r.length > was) fresh[i] = was;
+          if (p.dup && !(prevDups && prevDups[i])) freshDup[i] = true;
+        });
+      } else if (S.rd !== prevRound) {
+        S.pl.forEach((p, i) => {
+          if (p.r.length) fresh[i] = 0;
+          if (p.dup) freshDup[i] = true;
+        });
+      }
+      prevRows = S.pl.map(p => p.r.length);
+      prevDups = S.pl.map(p => !!p.dup);
+      prevRound = S.rd;
       if (S.ph !== lastPhase) {
         if ((S.ph === "round" || S.ph === "over") && lastPhase && S.rw) {
           const won = S.ph === "over" ? leader(S) === me : S.rw.w === me;
           if (won) ctx.confetti(S.ph === "over" ? 200 : 140);
-          SFX.play(won || (me >= 0 && S.rw.best === me) ? "win" : "lose", .5);
+          SFX.play(won || (me >= 0 && S.rw.best >= 0 && S.rw.best === me) ? "win" : "lose", .5);
         }
         lastPhase = S.ph;
       }
@@ -81,7 +97,7 @@
       // Numbers first in the order they came, then the score cards.
       const order = p.r.map((c, k) => ({ c, k })).sort((a, b) => (isNum(a.c) ? 0 : 1) - (isNum(b.c) ? 0 : 1) || a.k - b.k);
       const cards = order.map(({ c, k }) => cardHTML(c, f != null && k >= f ? "fresh" : "", f != null && k >= f ? `animation-delay:${(k - f) * 90}ms` : ""))
-        .join("") + (p.dup ? cardHTML(p.dup, "dup" + (f != null ? " fresh" : "")) : "");
+        .join("") + (p.dup ? cardHTML(p.dup, "dup" + (freshDup[i] ? " fresh" : "")) : "");
       const d = distinct(p);
       const dots = Array.from({ length: STREAK }, (_, k) => `<i class="${k < d ? "on" : ""}"></i>`).join("");
       const tag = me ? "You" : p.b ? (p.x ? "bot playing" : "bot") : "";
@@ -111,11 +127,11 @@
     };
 
     function tableHTML(S) {
-      const me = ctx.me(), nm = i => esc(S.pl[i] ? S.pl[i].n : "");
+      const me = ctx.me(), pend = ctx.pending ? ctx.pending() : false, nm = i => esc(S.pl[i] ? S.pl[i].n : "");
       const order = S.pl.map((p, i) => i).filter(i => i !== me);
       const lanes = order.map(i => laneHTML(S, S.pl[i], i, false)).join("");
       const myLane = me >= 0 ? laneHTML(S, S.pl[me], me, true) : "";
-      fresh = {}; // animate new cards once; later re-renders (opening reactions, say) shouldn't replay it
+      fresh = {}; freshDup = {}; // animate new cards once; later re-renders (opening reactions, say) shouldn't replay it
       let line = "", sub = "";
       if (S.ph === "play") {
         if (S.t === me) { line = "Your turn"; sub = "Flip a card or stay to bank your points"; }
@@ -129,7 +145,7 @@
       let mine = "", controls = "";
       if (myP) {
         mine = myLane;
-        const can = S.ph === "play" && S.t === me && myP.st === "in";
+        const can = S.ph === "play" && S.t === me && myP.st === "in" && !pend;
         const odds = myP.st === "in" ? bustOdds(S, myP) : 0, pct = Math.round(odds * 100);
         const heat = odds < .2 ? "cool" : odds < .4 ? "warm" : "hot";
         const meter = myP.st === "in" ? `<div class="odds ${heat}" title="Chance your next card is a number you already have">
@@ -138,12 +154,13 @@
           <button class="btn ghost big" data-act="hs-stay" ${can ? "" : "disabled"}>Stay${can ? ` <small>bank ${myP.rs}</small>` : ""}</button>
           <button class="btn big hs-hit" data-act="hs-hit" ${can ? "" : "disabled"}>Flip a card</button></div>`;
       } else controls = `<span class="me">You’re watching. You’ll get a seat when the host starts a new game.</span>`;
+      const deckText = S.dk ? `${S.dk} left` : S.dc ? `reshuffles (${S.dc})` : "0 left";
       return `<div class="ts hs">
         ${ctx.tbarHTML()}
         <div class="hs-wrap">
           <div class="hs-arena" data-keep-scroll="hs">
             <div class="hs-top">
-              <div class="hs-deck" aria-label="${S.dk} cards in the deck">${backHTML()}${backHTML()}${backHTML()}<span class="dk">${S.dk} left</span></div>
+              <div class="hs-deck" aria-label="${S.dk} cards in the deck">${backHTML()}${backHTML()}${backHTML()}<span class="dk">${deckText}</span></div>
               <div class="turnline" aria-live="polite">${line}${sub ? `<small>${sub}</small>` : ""}</div>
             </div>
             <div class="lanes">${lanes}</div>
@@ -155,14 +172,14 @@
     }
 
     function overlayHTML(S) {
-      const me = ctx.me();
+      const me = ctx.me(), pend = ctx.pending ? ctx.pending() : false;
       if (S.ph === "pick" && S.pick && S.pick.w === me) {
         const c = S.pick.c, k = PICK[c];
         const list = S.pick.to.map(i => {
           const p = S.pl[i];
           const info = c === "SC" ? `<span class="tcount"><b>${p.s}</b> pts</span>`
             : `<span class="tcount"><b>${p.rs}</b> in their row · ${Math.round(bustOdds(S, p) * 100)}% bust</span>`;
-          return `<button class="target" data-act="hs-pick" data-to="${i}"><span class="av" style="--ac:${AVC[i % 8]}">${esc(initials(p.n))}</span>
+          return `<button class="target" data-act="hs-pick" data-to="${i}" ${pend ? "disabled" : ""}><span class="av" style="--ac:${AVC[i % 8]}">${esc(initials(p.n))}</span>
             <span class="grow">${i === me ? "You" : esc(p.n)}</span>${info}</button>`;
         }).join("");
         return `<div class="ov"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="hp">
@@ -174,17 +191,19 @@
         const over = S.ph === "over", w = S.rw.w, lead = leader(S);
         const who = i => i === me ? "You" : esc(S.pl[i].n);
         const title = over ? `${who(lead)} won the game` : w >= 0 ? `${who(w)} hit a Hot Streak` : "Round over";
-        const body = over ? `${who(lead) === "You" ? "You finished" : "They finished"} with ${S.pl[lead].s} points.`
+        const body = over ? `${lead === me ? "You finished" : "They finished"} with ${S.pl[lead].s} points.`
           : w >= 0 ? `${STREAK} different numbers ends the round with a +${Engine.BONUS} bonus. Everyone still in banks what they have.`
-          : `Best this round: ${who(S.rw.best)} with ${S.pl[S.rw.best].rs}. Playing to ${S.tg}.`;
+          : S.rw.best >= 0 ? `Best this round: ${who(S.rw.best)} with ${S.pl[S.rw.best].rs}. Playing to ${S.tg}.`
+          : `Everyone busted this round. Playing to ${S.tg}.`;
         const rows = S.pl.map((p, i) => ({ p, i })).sort((a, b) => b.p.s - a.p.s).map(({ p, i }) => `<li>
           <div class="av" style="--ac:${AVC[i % 8]}">${esc(initials(p.n))}</div>
           <div class="grow">${esc(p.n)}${i === me ? " (you)" : ""}<div class="bar"><i style="width:${Math.min(100, p.s / S.tg * 100)}%"></i></div></div>
           <span class="rsd ${p.st}">${p.st === "bust" ? "bust" : "+" + p.rs}</span><span class="score">${p.s}</span></li>`).join("");
+        const hostName = esc((S.pl[S.hs] || S.pl[0] || { n: "the host" }).n);
         return `<div class="ov"><div class="modal" role="dialog" aria-modal="true"><h2>${title}</h2><p>${body}</p>
           <ul class="plist">${rows}</ul>
           <div class="row">${ctx.isHost() ? (over ? `<button class="btn big" data-act="newgame">Set up a new game</button>` : `<button class="btn big" data-act="next">Deal round ${S.rd + 1}</button>`)
-            : `<span class="me">Waiting for ${esc((S.pl[S.hs] || S.pl[0]).n)} to ${over ? "start a new game" : "deal"}.</span>`}
+            : `<span class="me">Waiting for ${hostName} to ${over ? "start a new game" : "deal"}.</span>`}
           <button class="btn ghost" data-act="leave">Leave table</button></div></div></div>`;
       }
       return "";
@@ -236,7 +255,7 @@
         <ul class="legend">${legend}</ul>`;
     }
 
-    return { onSnap, tableHTML, overlayHTML, events, click, settingsHTML };
+    return { reset, onSnap, tableHTML, overlayHTML, events, click, settingsHTML };
   };
   root.GameUI.streakCard = cardHTML;
 })(typeof self !== "undefined" ? self : this);
