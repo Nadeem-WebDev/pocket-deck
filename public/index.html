@@ -479,7 +479,21 @@ button,input,select{font:inherit;color:inherit}
 }
 @media (max-height:520px){
   .tbar{padding:6px 10px}
-  .controls{padding:4px 10px 0;gap:8px}
+  .felt{inset:8% 2% 2% 2%;border-width:7px}
+  .seat{min-width:56px;gap:2px}
+  .seat .av{width:28px;height:28px;font-size:11px;border-width:2px}
+  .nmtag{font-size:11px;padding:1px 7px;max-width:78px}
+  .mini{height:18px}.mini .card{--w:13px;margin-left:-8px}
+  .cnt{min-width:18px;height:18px;font-size:10.5px}
+  .sub{display:none}
+  .center{top:53%;gap:6px}
+  .piles{gap:18px}.ring{width:160px;height:160px;margin:-80px 0 0 -80px}
+  .deck .card,.discard .card{--w:48px}.discard{width:48px;height:calc(48px*1.48)}
+  .deck .dk{bottom:-18px;font-size:11px}
+  .penb{top:-26px;font-size:15px;padding:3px 9px}
+  .turnline{margin-top:8px;font-size:13.5px}.turnline small{font-size:11.5px}
+  .controls{padding:4px 10px 0;gap:8px}.controls .btn{padding:7px 12px;font-size:13.5px}
+  .react{right:10px;bottom:8px}.rbtn{width:40px;height:40px;font-size:19px}
   .hand{height:calc(58px*1.48 + 30px)}.hand .card{--w:58px;bottom:12px}
 }
 @media (prefers-reduced-motion: reduce){
@@ -654,8 +668,9 @@ function openTables(){
     .filter(t=>t.c.length===4);
 }
 function takeName(){
-  const v=cleanName(($("#nm")||{}).value || name);
-  if(!v){ toast("Add your name first"); const i=$("#nm"); if(i) i.focus(); return false; }
+  const i=$("#nm");
+  const v=cleanName(i ? i.value : name);
+  if(!v){ toast("Add your name first"); if(i) i.focus(); return false; }
   name=v; store("lc-name",name); return true;
 }
 function resetTableState(){
@@ -681,7 +696,9 @@ function joinTable(raw){
   socket.emit("join",{code,name,token:clientToken},res=>{ if(res && res.ok) enterOnline(res.code); else toast((res&&res.err)||"Couldn’t join that table."); });
 }
 function practice(){
-  if(!name) name=cleanName(($("#nm")||{}).value) || "You";
+  const ni=$("#nm");
+  const typed = ni ? cleanName(ni.value) : "";
+  name = typed || name || "You";
   store("lc-name",name);
   resetTableState(); mode="practice"; view="table"; tableCode="";
   E = Games[game]("SOLO","me",name,{onChange:commit}); E.addBot(); E.addBot(); E.addBot(); E.G.log=[];
@@ -1027,8 +1044,7 @@ function renderTable(){
   <div class="controls">${controls}</div>
   <div class="hand ${myTurn()&&!pend?"turn":""}" id="hand" data-seathand data-keep-scroll-x="hand">${handCards}</div>
 </div>
-${overlayHTML(isHostView)}${noticeHTML()}`);
-  layoutHand();
+${overlayHTML(isHostView)}${noticeHTML()}`, layoutHand);
 }
 /* Reactions: the cooldown ring uses a negative delay so a re-render mid-cooldown picks up where it was. */
 function reactHTML(){
@@ -1043,7 +1059,7 @@ function reactHTML(){
 }
 /* Every update rebuilds the markup, so carry over scroll positions, the spinning ring's phase,
    and the focused control; otherwise each click jumps to the top or resets keyboard focus. */
-function paint(html){
+function paint(html, after){
   const scroll={}; app.querySelectorAll("[data-keep-scroll]").forEach(el=>{ scroll[el.dataset.keepScroll]=el.scrollTop; });
   const scrollX={}; app.querySelectorAll("[data-keep-scroll-x]").forEach(el=>{ scrollX[el.dataset.keepScrollX]=el.scrollLeft; });
   const oldRing = app.querySelector(".ring");
@@ -1058,6 +1074,7 @@ function paint(html){
     }
   }
   app.innerHTML=html;
+  if(after) after();
   for(const k in scroll){ const el=app.querySelector(`[data-keep-scroll="${k}"]`); if(el) el.scrollTop=scroll[k]; }
   for(const k in scrollX){ const el=app.querySelector(`[data-keep-scroll-x="${k}"]`); if(el) el.scrollLeft=scrollX[k]; }
   if(ringTime!=null){
@@ -1093,8 +1110,10 @@ function waitHTML(isHost){
          <div class="tiles" aria-label="Table code ${esc(S.code.split("").join(" "))}">${S.code.split("").map(ch=>`<span>${esc(ch)}</span>`).join("")}</div>
          <p>Send the invite link, or have friends type this code in the lobby. Two to eight players.</p>
          <button class="btn" data-act="copy">Copy invite link</button></section>`;
-  // The switch knob animates only on the render right after the setting changes.
-  const flip = lastSk!==null && lastSk!==!!S.sk; lastSk=!!S.sk;
+  // The switch knob animates only on the render right after the Last Card stacking setting changes.
+  let flip = false;
+  if(streak) lastSk = null;
+  else { flip = lastSk!==null && lastSk!==!!S.sk; lastSk=!!S.sk; }
   const rule = `<button class="rule ${S.sk?"on":""} ${flip?"flip":""}" ${isHost?`data-act="stacktoggle"`:"disabled"} role="switch" aria-checked="${!!S.sk}">
       <span class="ico" aria-hidden="true">${cardHTML("rd")}${cardHTML("bd")}</span>
       <span class="txt"><span class="ttl">Stacking</span><span class="dsc">${S.sk?"+2 on +2 and +4 on +4. The pile keeps growing until someone can’t answer.":"Off. Draw cards hit right away, classic style."}</span></span>
@@ -1223,10 +1242,18 @@ window.addEventListener("resize", ()=>{ layoutHand(); layoutSeats(); });
 
 /* ======================= animation ======================= */
 function centerOf(el){ const r=el.getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2]; }
+function isVisible(el){ if(!el) return false; const r=el.getBoundingClientRect(); return r.width>0 || r.height>0; }
 function seatPoint(w){
-  const lane=document.querySelector(`[data-seat="${w}"] .av`); if(lane) return centerOf(lane);
-  if(w===mySeat){ const h=$("#hand"); if(h){ const r=h.getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height*0.55]; } }
-  const s=document.querySelector(`[data-seat="${w}"] .av`); return s ? centerOf(s) : null;
+  const lane=document.querySelector(`.lane[data-seat="${w}"]`);
+  if(lane){
+    const av=lane.querySelector(".av"), hd=lane.querySelector(".lhead");
+    if(isVisible(av)) return centerOf(av);
+    if(isVisible(hd)) return centerOf(hd);
+    if(isVisible(lane)) return centerOf(lane);
+  }
+  if(w===mySeat){ const h=$("#hand"); if(isVisible(h)){ const r=h.getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height*0.55]; } }
+  const s=document.querySelector(`[data-seat="${w}"] .av`); if(isVisible(s)) return centerOf(s);
+  const seat=document.querySelector(`[data-seat="${w}"]`); return isVisible(seat) ? centerOf(seat) : null;
 }
 function fly(html, from, to, delay, rot, onEnd){
   const fx=$("#fx"); const wrap=document.createElement("div"); wrap.innerHTML=html; const el=wrap.firstElementChild;
@@ -1298,7 +1325,8 @@ function soundEvents(evs){
 function showEmote(w, e){
   const sym=EMOTES[e|0], at=seatPoint(w); if(!sym || !at) return;
   const el=document.createElement("div"); el.className="emob"; el.textContent=sym;
-  const x=at[0]-29+rand(-10,10), y=at[1]-80;
+  const x=Math.max(8, Math.min(window.innerWidth-66, at[0]-29+rand(-10,10)));
+  const y=Math.max(12, Math.min(window.innerHeight-66, at[1]-72));
   el.style.transform=`translate(${x}px,${y}px)`;
   $("#fx").appendChild(el);
   if(RM){ setTimeout(()=>el.remove(),1800); return; }
@@ -1306,7 +1334,7 @@ function showEmote(w, e){
     {transform:`translate(${x}px,${y+30}px) scale(.3)`,opacity:0},
     {transform:`translate(${x}px,${y}px) scale(1.15)`,opacity:1,offset:.15},
     {transform:`translate(${x}px,${y-6}px) scale(1)`,opacity:1,offset:.75},
-    {transform:`translate(${x}px,${y-40}px) scale(.9)`,opacity:0}],
+    {transform:`translate(${x}px,${y-36}px) scale(.9)`,opacity:0}],
     {duration:1900,easing:"ease-out",fill:"both"}).onfinish=()=>el.remove();
 }
 function confetti(count){

@@ -33,7 +33,7 @@
 .hs-deck{position:relative;width:54px;height:calc(54px*1.48);flex:none}
 .hs-deck .card{--w:54px;position:absolute;left:0;top:0}
 .hs-deck .card:nth-child(1){transform:translate(4px,4px)}.hs-deck .card:nth-child(2){transform:translate(2px,2px)}
-.hs-deck .dk{position:absolute;bottom:-22px;left:-10px;right:-10px;text-align:center;font-size:12px;color:var(--on-felt-muted);white-space:nowrap}
+.hs-deck .dk{position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);text-align:center;font-size:12px;color:var(--on-felt-muted);white-space:nowrap}
 .hs .turnline{margin-top:0;text-align:left;min-width:0}
 
 /* ---------- player lanes ---------- */
@@ -135,6 +135,11 @@
   .odds em{font-size:10px;padding:2px 6px}
   .hs-btns{gap:8px}
   .hs-btns .btn{padding:10px 8px;font-size:15px}
+}
+@media (max-height:520px){
+  .hs-top{min-height:68px;margin:0 0 22px;gap:12px}
+  .hs-deck{width:44px;height:calc(44px*1.48)}
+  .hs-deck .card{--w:44px}
 }
 @media (max-height:520px) and (min-width:560px){
   .hs-mine{grid-template-columns:minmax(0,1fr) auto;padding:6px 10px 8px;gap:10px}
