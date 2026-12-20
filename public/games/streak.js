@@ -48,7 +48,7 @@
       dealAt: 0,    // > 0 while the opening deal is still going round the table
       log: [], evs: [], evk: 0
     };
-    let botTimer = null, stopped = false;
+    let botTimer = null, botKey = null, stopped = false;
     const onChange = opts.onChange || (() => {});
     const delay = opts.botDelay || 900;
 
@@ -62,9 +62,12 @@
     };
     const blank = p => Object.assign(p, { row: [], dup: null, sc: false, fz: false, st: "in", rs: 0, bold: rand(-0.06, 0.06) });
     const { addBot, addHuman, removeSeat, dropGone } = Core.seats(G, log, blank);
-    G.players.push(blank({ p: hostId, n: hostName || "Host", b: false, s: 0 }));
+    G.players.push(blank({ p: hostId, n: hostName || "Host", b: false, s: 0, tok: opts.hostTok || null }));
 
-    function setOption(k, v) { if (k === "target" && TARGETS.includes(+v)) G.target = +v; }
+    function setOption(k, v) {
+      if (k === "target" && TARGETS.includes(+v) && G.target !== +v) { G.target = +v; return true; }
+      return false;
+    }
 
     /* The deck is only reshuffled when it runs out, from the discard pile (cards in front of players stay put). */
     function draw() {
@@ -101,10 +104,10 @@
     }
     const over = () => G.phase === "round" || G.phase === "over";
     function endRound(streaker) {
-      let best = -1;
+      let best = -1, bestScore = 0;
       G.players.forEach((p, i) => {
         p.rs = roundScore(p); p.s += p.rs;
-        if (best < 0 || p.rs > G.players[best].rs) best = i;
+        if (p.rs > bestScore) { bestScore = p.rs; best = i; }
       });
       // Actions still waiting are discarded.
       for (const a of G.q) G.disc.push(a.c);
@@ -224,39 +227,42 @@
       for (let k = 1; k <= N(); k++) { const s = idx(G.turn + k); if (G.players[s].st === "in") { G.turn = s; return; } }
     }
     function handle(seat, a) {
-      const p = G.players[seat]; if (!p || !a || typeof a !== "object") return;
+      const p = G.players[seat]; if (!p || !a || typeof a !== "object") return false;
       switch (a.t) {
-        case "emo": Core.emote(p, seat, a.e, ev); break;
+        case "emo": return Core.emote(p, seat, a.e) ? "emo" : false;
         case "hit": {
-          if (G.phase !== "play" || G.turn !== seat || p.st !== "in") return;
+          if (G.phase !== "play" || G.turn !== seat || p.st !== "in") return false;
           const c = draw();
-          if (c == null) { p.st = "stay"; log(`The deck is empty, so ${p.n} stays`); next(); return; }
+          if (c == null) { p.st = "stay"; log(`The deck is empty, so ${p.n} stays`); next(); return true; }
           G.phase = "busy"; flipTo(seat, c); pump();
-          break;
+          return true;
         }
         case "stay":
-          if (G.phase !== "play" || G.turn !== seat || p.st !== "in") return;
+          if (G.phase !== "play" || G.turn !== seat || p.st !== "in") return false;
           p.st = "stay"; ev({ ty: "stay", w: seat });
           log(`${p.n} stays and banks ${roundScore(p)}`);
-          next(); break;
+          next(); return true;
         case "pick": {
-          if (G.phase !== "pick" || !G.pick || G.pick.w !== seat) return;
+          if (G.phase !== "pick" || !G.pick || G.pick.w !== seat) return false;
           const to = a.to | 0;
-          if (!G.pick.to.includes(to)) return;
+          if (!G.pick.to.includes(to)) return false;
           const c = G.pick.c; G.pick = null;
           G.phase = G.dealAt ? "deal" : "busy";
           apply(seat, c, to); pump();
-          break;
+          return true;
         }
       }
+      return false;
     }
 
     /* ---- bots ---- */
-    /* Chance that the next card busts this player. Every card outside the deck is face up, so this is public. */
+    /* Chance that the next card busts this player. When the deck is empty, the discard pile will be reshuffled first. */
+    function nextPool() { return G.deck.length ? G.deck : G.disc; }
     function bustOdds(p) {
-      if (!G.deck.length) return 0;
+      const pool = nextPool();
+      if (!pool.length) return 0;
       const have = new Set(nums(p));
-      return G.deck.filter(c => have.has(c)).length / G.deck.length;
+      return pool.filter(c => have.has(c)).length / pool.length;
     }
     function wantsHit(p) {
       const risk = bustOdds(p), rs = roundScore(p), have = new Set(nums(p)).size;
@@ -284,7 +290,8 @@
     }
     function botStep() {
       if (G.phase === "pick") {
-        const { w, c, to } = G.pick; if (!G.players[w].b) return;
+        if (!G.pick) return;
+        const { w, c, to } = G.pick; if (!G.players[w] || !G.players[w].b) return;
         handle(w, { t: "pick", to: botPick(w, c, to) }); return;
       }
       if (G.phase !== "play") return;
@@ -292,20 +299,28 @@
       handle(s, { t: wantsHit(p) ? "hit" : "stay" });
     }
     function schedule() {
-      clearTimeout(botTimer); botTimer = null;
-      if (stopped) return;
-      const actor = G.phase === "pick" ? G.pick.w : G.phase === "play" ? G.turn : -1;
-      if (actor >= 0 && G.players[actor] && G.players[actor].b) {
-        botTimer = setTimeout(() => { botStep(); onChange(); }, delay + rand(0, 600));
+      if (stopped) { clearTimeout(botTimer); botTimer = null; botKey = null; return; }
+      const actor = G.phase === "pick" ? (G.pick ? G.pick.w : -1) : G.phase === "play" ? G.turn : -1;
+      const shouldBot = actor >= 0 && G.players[actor] && G.players[actor].b;
+      if (shouldBot) {
+        const key = `${G.round}:${G.phase}:${actor}:${G.players[actor].row.length}:${G.pick ? G.pick.c : ""}`;
+        if (!botTimer || botKey !== key) {
+          clearTimeout(botTimer);
+          botKey = key;
+          botTimer = setTimeout(() => { botTimer = null; botKey = null; botStep(); onChange(); }, delay + rand(0, 600));
+        }
+      } else {
+        clearTimeout(botTimer); botTimer = null; botKey = null;
       }
     }
 
     function snap() {
+      const pool = nextPool();
       return {
         gm: "streak", ph: G.phase, code: G.code, tg: G.target, rd: G.round, hs: G.hostSeat, t: G.turn,
-        dk: G.deck.length, dc: G.disc.length, deal: G.dealAt ? 1 : 0,
-        // The deck's makeup is public (everything else is face up), so the client can show bust odds.
-        mix: G.deck.reduce((m, c) => { m[c] = (m[c] || 0) + 1; return m; }, {}),
+        dk: G.deck.length, dc: G.disc.length, pool: pool.length, deal: G.dealAt ? 1 : 0,
+        // The next-draw pool's makeup is public (everything else is face up), so the client can show real bust odds.
+        mix: pool.reduce((m, c) => { m[c] = (m[c] || 0) + 1; return m; }, {}),
         pick: G.pick ? { w: G.pick.w, c: G.pick.c, to: G.pick.to.slice() } : null,
         f3: G.f3 ? { to: G.f3.to, left: G.f3.left } : null,
         pl: G.players.map(p => {
@@ -316,7 +331,7 @@
         lg: G.log.slice(-3), ev: G.evs.slice(-12), rw: G.rw
       };
     }
-    function stop() { stopped = true; clearTimeout(botTimer); }
+    function stop() { stopped = true; clearTimeout(botTimer); botTimer = null; botKey = null; }
     return { G, handle, addBot, addHuman, removeSeat, setOption, startGame, startRound, newGame, schedule, snap, stop, log };
   }
   Engine.id = "streak";
